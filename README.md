@@ -1,10 +1,10 @@
-# Novyrix
-Novyrix is a self-hosted AI platform.
+# Cyran AI
+Cyran AI is a self-hosted AI platform.
 
 It contains:
 
-- Novyrix API
-- Novyrix Engine
+- Cyran API
+- Cyran Engine
 - Model registry
 - Model runtime
 - Training pipeline
@@ -13,16 +13,16 @@ It contains:
 - Coding Playground
 - Docker configuration
 
-## Novyrix models
+## Cyran models
 
-Novyrix 4.0
-Novyrix 5.0
-Novyrix 6.0
+Cyran 4.0
+Cyran 5.0
+Cyran 6.0
 
-These tiers use separate Novyrix decoder-only Transformers initialized from
-random weights and trained by Novyrix's scratch-training code. The text-model
-runtime loads only Novyrix's own scratch checkpoints.
-Each tier has a different Novyrix architecture size; this is ownership of the
+These tiers use separate Cyran decoder-only Transformers initialized from
+random weights and trained by Cyran's scratch-training code. The text-model
+runtime loads only Cyran's own scratch checkpoints.
+Each tier has a different Cyran architecture size; this is ownership of the
 model implementation and weights, not a claim of frontier-level capability.
 The image and video generators remain separate third-party pretrained models.
 
@@ -32,10 +32,10 @@ The image and video generators remain separate third-party pretrained models.
 Browser
     |
     v
-Novyrix API
+Cyran API
     |
     v
-Novyrix Engine
+Cyran Engine
     |
     +-- Memory
     |
@@ -46,10 +46,10 @@ Novyrix Engine
     +-- Model Router
     |
     v
-Novyrix Runtime
+Cyran Runtime
     |
     v
-Novyrix Model
+Cyran Model
 ```
 
 ## Install
@@ -72,7 +72,7 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-## Train all Novyrix model tiers
+## Train all Cyran model tiers
 
 Run the unified training script with existing licensed corpora in
 `training/data/`, or supply per-tier corpus paths:
@@ -86,22 +86,22 @@ The script no longer regenerates or overwrites demo data by default. To
 explicitly run the tiny synthetic pipeline demo:
 
 ```bash
-NOVYRIX_USE_DEMO_DATA=true ./train_all.sh
+CYRAN_USE_DEMO_DATA=true ./train_all.sh
 ```
 
-For larger corpora, set `NOVYRIX_DATASET_4_0`, `NOVYRIX_DATASET_5_0`, and
-`NOVYRIX_DATASET_6_0` to JSONL or plain-text files you have permission to use.
+For larger corpora, set `CYRAN_DATASET_4_0`, `CYRAN_DATASET_5_0`, and
+`CYRAN_DATASET_6_0` to JSONL or plain-text files you have permission to use.
 The trainer optimizes assistant responses for chat examples, validates on held-
 out examples, and keeps the checkpoint with the best validation loss. Existing
 checkpoints are unchanged until you train a tier again.
 
-The script trains three Novyrix text models separately from random
+The script trains three Cyran text models separately from random
 initialization. It does not download a base language model:
 
 ```text
-Novyrix 4.0
-Novyrix 5.0
-Novyrix 6.0
+Cyran 4.0
+Cyran 5.0
+Cyran 6.0
 ```
 
 Training time depends on your device and configured step count. The current
@@ -119,18 +119,20 @@ training/output/novyrix-tier-6.0-scratch
 
 The training script also creates the tier-specific training data and configuration it needs.
 
+The checkpoint folder names above retain their original `novyrix-tier-*` spelling so existing local checkpoints and resumable training runs continue to work. New settings use `CYRAN_*`; existing `NOVYRIX_*` variables remain supported as deprecated fallbacks.
 
-After training, make sure `.env` points each Novyrix tier to its corresponding checkpoint:
+
+After training, make sure `.env` points each Cyran tier to its corresponding checkpoint:
 
 ```env
-NOVYRIX_MODEL_4_0_CHECKPOINT=./training/output/novyrix-tier-4.0-scratch
-NOVYRIX_MODEL_5_0_CHECKPOINT=./training/output/novyrix-tier-5.0-scratch
-NOVYRIX_MODEL_6_0_CHECKPOINT=./training/output/novyrix-tier-6.0-scratch
+CYRAN_MODEL_4_0_CHECKPOINT=./training/output/novyrix-tier-4.0-scratch
+CYRAN_MODEL_5_0_CHECKPOINT=./training/output/novyrix-tier-5.0-scratch
+CYRAN_MODEL_6_0_CHECKPOINT=./training/output/novyrix-tier-6.0-scratch
 ```
 
 ## Start
 
-Start the Novyrix API:
+Start the Cyran API:
 
 ```bash
 python3 apps/api/server.py
@@ -144,19 +146,19 @@ http://localhost:3000
 
 ## Model tiers
 
-### Novyrix 4.0
+### Cyran 4.0
 
-Low mode: designed to use the smallest/faster Novyrix configuration. The engine
+Low mode: designed to use the smallest/faster Cyran configuration. The engine
 caps its reply at 512 generated tokens.
 
-### Novyrix 5.0
+### Cyran 5.0
 
-Medium mode: the balanced Novyrix configuration. The engine caps its reply at
+Medium mode: the balanced Cyran configuration. The engine caps its reply at
 1,024 generated tokens.
 
-### Novyrix 6.0
+### Cyran 6.0
 
-High mode: the largest of the three Novyrix scratch configurations. The engine
+High mode: the largest of the three Cyran scratch configurations. The engine
 caps its reply at 1,536 generated tokens. It has not yet been benchmarked as a
 capable assistant; size alone does not establish quality.
 
@@ -168,8 +170,8 @@ capability requires substantially more high-quality data and compute.
 
 
 ### Contribute
-If Novyrix can’t answer a question, it may search the web and save the results in a local cache. You can turn cached results into training examples with a command. Review the examples and their sources before including them in training, then run the training script to update the checkpoint. Restart the API afterward and test the model.
+If Cyran can’t answer a question, it may search the web and save the results in a local cache. You can turn cached results into training examples with a command. Review the examples and their sources before including them in training, then run the training script to update the checkpoint. Restart the API afterward and test the model.
 
 Have an idea for a behavior change or another improvement? I’d be happy to create a branch for your contribution and credit you.
 
-Thank you for supporting Novyrix and helping me build it!
+Thank you for supporting Cyran and helping me build it!

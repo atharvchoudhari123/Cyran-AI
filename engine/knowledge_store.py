@@ -8,6 +8,8 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from .config_env import get_env
+
 
 _STOP_WORDS = frozenset(
     "a an and are as at be by can do does for from how i in is it list me of on or tell that the this to what when where which who why with year".split()
@@ -18,7 +20,7 @@ class ResearchKnowledgeStore:
     """Persist short attributed search snippets for later, similar questions."""
 
     def __init__(self, path: str | None = None):
-        configured = path or os.environ.get("NOVYRIX_KNOWLEDGE_PATH")
+        configured = path or get_env("CYRAN_KNOWLEDGE_PATH")
         self.path = Path(configured) if configured else Path(__file__).resolve().parents[1] / "data" / "research_memory.json"
         self._lock = threading.RLock()
 

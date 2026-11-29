@@ -12,17 +12,35 @@ if [[ ! -x "$PYTHON" ]]; then
 fi
 
 export PYTHONUNBUFFERED=1
+
+# Map deprecated environment variables into the Cyran names when no new value is set.
+while IFS= read -r old_name; do
+  new_name="CYRAN_${old_name#NOVYRIX_}"
+  if [[ -z "${!new_name-}" ]]; then
+    printf -v "$new_name" '%s' "${!old_name}"
+    export "$new_name"
+  fi
+done < <(compgen -e | awk '/^NOVYRIX_/')
 DATA_DIR="$ROOT/training/data/renamed"
 OUTPUT_DIR="$ROOT/training/output"
 PUBLIC_DATA_DIR="$ROOT/training/data/prepared/renamed"
 WEB_DATA_DIR="$PUBLIC_DATA_DIR/web"
-DRY_RUN="${NOVYRIX_DRY_RUN:-false}"
-USE_PUBLIC_DATA="${NOVYRIX_USE_PUBLIC_DATA:-true}"
+DRY_RUN="${CYRAN_DRY_RUN:-false}"
+USE_PUBLIC_DATA="${CYRAN_USE_PUBLIC_DATA:-true}"
 if [[ "$DRY_RUN" != "true" ]]; then
   mkdir -p "$DATA_DIR" "$OUTPUT_DIR"
 fi
 
-if [[ "${NOVYRIX_USE_DEMO_DATA:-false}" == "true" ]]; then
+tier_dataset_path() {
+  local directory="$1" tier_key="$2" preferred="$1/cyran_$2.jsonl" legacy="$1/novyrix_$2.jsonl"
+  if [[ -f "$preferred" || ! -f "$legacy" ]]; then
+    printf '%s' "$preferred"
+  else
+    printf '%s' "$legacy"
+  fi
+}
+
+if [[ "${CYRAN_USE_DEMO_DATA:-false}" == "true" ]]; then
   if [[ "$DRY_RUN" == "true" ]]; then
     echo "DRY RUN: would generate small synthetic demonstration datasets."
   else
@@ -51,55 +69,55 @@ fi
 for tier in 4.0 5.0 6.0; do
   case "$tier" in
     4.0)
-      width=256; layers=4; heads=4; context=512; steps="${NOVYRIX_TRAIN_STEPS_4_0:-${NOVYRIX_TRAIN_STEPS:-5000}}"; batch=4; accum=2; lr=3e-4; instruction_fraction="${NOVYRIX_INSTRUCTION_FRACTION_4_0:-0.65}"
+      width=256; layers=4; heads=4; context=512; steps="${CYRAN_TRAIN_STEPS_4_0:-${CYRAN_TRAIN_STEPS:-5000}}"; batch=4; accum=2; lr=3e-4; instruction_fraction="${CYRAN_INSTRUCTION_FRACTION_4_0:-0.65}"
       web_shards=("$WEB_DATA_DIR/arxiv_base.jsonl")
       source_manifest_paths=()
-      if [[ -n "${NOVYRIX_DATASET_4_0:-}" ]]; then
-        IFS=':' read -r -a dataset_paths <<< "$NOVYRIX_DATASET_4_0"
+      if [[ -n "${CYRAN_DATASET_4_0:-}" ]]; then
+        IFS=':' read -r -a dataset_paths <<< "$CYRAN_DATASET_4_0"
       elif [[ "$USE_PUBLIC_DATA" == "true" ]]; then
-        dataset_paths=("$PUBLIC_DATA_DIR/novyrix_4_0.jsonl")
+        dataset_paths=("$(tier_dataset_path "$PUBLIC_DATA_DIR" "4_0")")
       else
-        dataset_paths=("$DATA_DIR/novyrix_4_0.jsonl")
+        dataset_paths=("$(tier_dataset_path "$DATA_DIR" "4_0")")
       fi
       if [[ "$USE_PUBLIC_DATA" == "true" ]]; then
         dataset_paths+=("${web_shards[@]}")
         source_manifest_paths+=("$PUBLIC_DATA_DIR/SOURCES_4_0.json" "$WEB_DATA_DIR/SOURCES_4_0.json")
       else
-        dataset_paths+=("$ROOT/training/manual_examples/novyrix_4_0.jsonl")
+        dataset_paths+=("$ROOT/training/manual_examples/cyran_4_0.jsonl")
       fi ;;
     5.0)
-      width=384; layers=6; heads=6; context=1024; steps="${NOVYRIX_TRAIN_STEPS_5_0:-${NOVYRIX_TRAIN_STEPS:-12000}}"; batch=2; accum=4; lr=2.5e-4; instruction_fraction="${NOVYRIX_INSTRUCTION_FRACTION_5_0:-0.60}"
+      width=384; layers=6; heads=6; context=1024; steps="${CYRAN_TRAIN_STEPS_5_0:-${CYRAN_TRAIN_STEPS:-12000}}"; batch=2; accum=4; lr=2.5e-4; instruction_fraction="${CYRAN_INSTRUCTION_FRACTION_5_0:-0.60}"
       web_shards=("$WEB_DATA_DIR/arxiv_base.jsonl" "$WEB_DATA_DIR/pubmed_base.jsonl")
       source_manifest_paths=()
-      if [[ -n "${NOVYRIX_DATASET_5_0:-}" ]]; then
-        IFS=':' read -r -a dataset_paths <<< "$NOVYRIX_DATASET_5_0"
+      if [[ -n "${CYRAN_DATASET_5_0:-}" ]]; then
+        IFS=':' read -r -a dataset_paths <<< "$CYRAN_DATASET_5_0"
       elif [[ "$USE_PUBLIC_DATA" == "true" ]]; then
-        dataset_paths=("$PUBLIC_DATA_DIR/novyrix_5_0.jsonl")
+        dataset_paths=("$(tier_dataset_path "$PUBLIC_DATA_DIR" "5_0")")
       else
-        dataset_paths=("$DATA_DIR/novyrix_5_0.jsonl")
+        dataset_paths=("$(tier_dataset_path "$DATA_DIR" "5_0")")
       fi
       if [[ "$USE_PUBLIC_DATA" == "true" ]]; then
         dataset_paths+=("${web_shards[@]}")
         source_manifest_paths+=("$PUBLIC_DATA_DIR/SOURCES_5_0.json" "$WEB_DATA_DIR/SOURCES_5_0.json")
       else
-        dataset_paths+=("$ROOT/training/manual_examples/novyrix_5_0.jsonl")
+        dataset_paths+=("$ROOT/training/manual_examples/cyran_5_0.jsonl")
       fi ;;
     6.0)
-      width=512; layers=8; heads=8; context=2048; steps="${NOVYRIX_TRAIN_STEPS_6_0:-${NOVYRIX_TRAIN_STEPS:-24000}}"; batch=1; accum=8; lr=2e-4; instruction_fraction="${NOVYRIX_INSTRUCTION_FRACTION_6_0:-0.55}"
+      width=512; layers=8; heads=8; context=2048; steps="${CYRAN_TRAIN_STEPS_6_0:-${CYRAN_TRAIN_STEPS:-24000}}"; batch=1; accum=8; lr=2e-4; instruction_fraction="${CYRAN_INSTRUCTION_FRACTION_6_0:-0.55}"
       web_shards=("$WEB_DATA_DIR/arxiv_base.jsonl" "$WEB_DATA_DIR/pubmed_base.jsonl" "$WEB_DATA_DIR/pubmed_extra.jsonl" "$WEB_DATA_DIR/caselaw_base.jsonl" "$WEB_DATA_DIR/caselaw_extra.jsonl" "$WEB_DATA_DIR/usgpo.jsonl")
       source_manifest_paths=()
-      if [[ -n "${NOVYRIX_DATASET_6_0:-}" ]]; then
-        IFS=':' read -r -a dataset_paths <<< "$NOVYRIX_DATASET_6_0"
+      if [[ -n "${CYRAN_DATASET_6_0:-}" ]]; then
+        IFS=':' read -r -a dataset_paths <<< "$CYRAN_DATASET_6_0"
       elif [[ "$USE_PUBLIC_DATA" == "true" ]]; then
-        dataset_paths=("$PUBLIC_DATA_DIR/novyrix_6_0.jsonl")
+        dataset_paths=("$(tier_dataset_path "$PUBLIC_DATA_DIR" "6_0")")
       else
-        dataset_paths=("$DATA_DIR/novyrix_6_0.jsonl")
+        dataset_paths=("$(tier_dataset_path "$DATA_DIR" "6_0")")
       fi
       if [[ "$USE_PUBLIC_DATA" == "true" ]]; then
         dataset_paths+=("${web_shards[@]}")
         source_manifest_paths+=("$PUBLIC_DATA_DIR/SOURCES_6_0.json" "$WEB_DATA_DIR/SOURCES_6_0.json")
       else
-        dataset_paths+=("$ROOT/training/manual_examples/novyrix_6_0.jsonl")
+        dataset_paths+=("$ROOT/training/manual_examples/cyran_6_0.jsonl")
       fi ;;
   esac
 
@@ -117,9 +135,9 @@ for tier in 4.0 5.0 6.0; do
     fi
   done
   if [[ -n "$missing_dataset" ]]; then
-    echo "ERROR: dataset for Novyrix $tier was not found: $missing_dataset"
-    echo "Set NOVYRIX_DATASET_${safe_tier} to a licensed training corpus."
-    echo "For a pipeline-only demo, rerun with NOVYRIX_USE_DEMO_DATA=true."
+    echo "ERROR: dataset for Cyran $tier was not found: $missing_dataset"
+    echo "Set CYRAN_DATASET_${safe_tier} to a licensed training corpus."
+    echo "For a pipeline-only demo, rerun with CYRAN_USE_DEMO_DATA=true."
     exit 1
   fi
   if [[ "$DRY_RUN" == "true" ]]; then
@@ -137,11 +155,11 @@ for tier in 4.0 5.0 6.0; do
 
   echo
   echo "========================================"
-  echo "Training Novyrix $tier from random initialization"
+  echo "Training Cyran $tier from random initialization"
   echo "No pretrained language-model weights are used."
   echo "Dataset files: ${#dataset_paths[@]} ($example_lines lines; actual usable examples are validated by the trainer)"
   echo "Architecture: width=$width layers=$layers heads=$heads context=$context"
-  echo "Schedule: steps=$steps batch=$batch gradient_accumulation=$accum learning_rate=$lr instruction_fraction=$instruction_fraction early_stop_patience=${NOVYRIX_EARLY_STOP_PATIENCE:-12}"
+  echo "Schedule: steps=$steps batch=$batch gradient_accumulation=$accum learning_rate=$lr instruction_fraction=$instruction_fraction early_stop_patience=${CYRAN_EARLY_STOP_PATIENCE:-12}"
   echo "Output: $output"
   echo "========================================"
 
@@ -149,19 +167,19 @@ for tier in 4.0 5.0 6.0; do
     continue
   fi
 
-  NOVYRIX_TIER="$tier" \
-  NOVYRIX_DATASET="$dataset" \
-  NOVYRIX_OUTPUT="$output" \
-  NOVYRIX_MODEL_WIDTH="$width" \
-  NOVYRIX_MODEL_LAYERS="$layers" \
-  NOVYRIX_MODEL_HEADS="$heads" \
-  NOVYRIX_TRAIN_STEPS="$steps" \
-  NOVYRIX_INSTRUCTION_FRACTION="$instruction_fraction" \
-  NOVYRIX_BATCH_SIZE="${NOVYRIX_BATCH_SIZE:-$batch}" \
-  NOVYRIX_GRAD_ACCUM="${NOVYRIX_GRAD_ACCUM:-$accum}" \
-  NOVYRIX_CONTEXT_LENGTH="${NOVYRIX_CONTEXT_LENGTH:-$context}" \
-  NOVYRIX_LR="${NOVYRIX_LR:-$lr}" \
-  NOVYRIX_DATA_SOURCES="$source_manifest" \
+  CYRAN_TIER="$tier" \
+  CYRAN_DATASET="$dataset" \
+  CYRAN_OUTPUT="$output" \
+  CYRAN_MODEL_WIDTH="$width" \
+  CYRAN_MODEL_LAYERS="$layers" \
+  CYRAN_MODEL_HEADS="$heads" \
+  CYRAN_TRAIN_STEPS="$steps" \
+  CYRAN_INSTRUCTION_FRACTION="$instruction_fraction" \
+  CYRAN_BATCH_SIZE="${CYRAN_BATCH_SIZE:-$batch}" \
+  CYRAN_GRAD_ACCUM="${CYRAN_GRAD_ACCUM:-$accum}" \
+  CYRAN_CONTEXT_LENGTH="${CYRAN_CONTEXT_LENGTH:-$context}" \
+  CYRAN_LR="${CYRAN_LR:-$lr}" \
+  CYRAN_DATA_SOURCES="$source_manifest" \
   "$PYTHON" "$ROOT/training/train_tier.py"
 done
 
@@ -178,9 +196,9 @@ import re
 env = Path(".env")
 text = env.read_text(encoding="utf-8")
 updates = {
-    "NOVYRIX_MODEL_4_0_CHECKPOINT": "./training/output/novyrix-tier-4.0-scratch",
-    "NOVYRIX_MODEL_5_0_CHECKPOINT": "./training/output/novyrix-tier-5.0-scratch",
-    "NOVYRIX_MODEL_6_0_CHECKPOINT": "./training/output/novyrix-tier-6.0-scratch",
+    "CYRAN_MODEL_4_0_CHECKPOINT": "./training/output/novyrix-tier-4.0-scratch",
+    "CYRAN_MODEL_5_0_CHECKPOINT": "./training/output/novyrix-tier-5.0-scratch",
+    "CYRAN_MODEL_6_0_CHECKPOINT": "./training/output/novyrix-tier-6.0-scratch",
 }
 for key, value in updates.items():
     pattern = rf"(?m)^{re.escape(key)}=.*$"
@@ -190,13 +208,13 @@ for key, value in updates.items():
     else:
         text += ("\n" if text and not text.endswith("\n") else "") + line + "\n"
 env.write_text(text, encoding="utf-8")
-print("Updated local .env with Novyrix scratch checkpoint paths.")
+print("Updated local .env with Cyran scratch checkpoint paths.")
 PY
 fi
 
 echo
 echo "========================================"
-echo " ALL NOVYRIX SCRATCH TIERS TRAINED"
+echo " ALL CYRAN SCRATCH TIERS TRAINED"
 echo "========================================"
 echo "4.0 -> training/output/novyrix-tier-4.0-scratch"
 echo "5.0 -> training/output/novyrix-tier-5.0-scratch"

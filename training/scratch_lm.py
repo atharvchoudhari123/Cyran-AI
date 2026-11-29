@@ -1,4 +1,4 @@
-"""Train a small Novyrix decoder-only language model from random initialization.
+"""Train a small Cyran decoder-only language model from random initialization.
 
 This module deliberately does not import Transformers or load a pretrained model.
 The tokenizer is a transparent UTF-8 byte codec (256 byte IDs plus BOS/EOS/PAD).
@@ -19,6 +19,11 @@ from pathlib import Path
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+try:
+    from .env_compat import get_env
+except ImportError:  # direct script execution
+    from env_compat import get_env
 
 
 @dataclass
@@ -53,7 +58,7 @@ class ByteTokenizer:
         path.write_text(
             json.dumps(
                 {
-                    "type": "novyrix_utf8_byte_v1",
+                    "type": "cyran_utf8_byte_v1",
                     "vocab_size": 259,
                     "special_tokens": {"bos": 0, "eos": 1, "pad": 2},
                     "byte_id_offset": 3,
@@ -195,7 +200,7 @@ class TransformerBlock(nn.Module):
         return x + self.dropout(self.mlp(self.norm2(x)))
 
 
-class NovyrixScratchLM(nn.Module):
+class CyranScratchLM(nn.Module):
     """Compact decoder-only Transformer initialized entirely from scratch."""
 
     def __init__(self, config: ModelConfig):
@@ -437,11 +442,15 @@ def split_by_prompt_group(
     return train, validation
 
 
+# Keep old imports usable; the class structure and state-dict keys are unchanged.
+NovyrixScratchLM = CyranScratchLM
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--corpus", nargs="+", type=Path, required=True,
                         help="UTF-8 text files you have permission to use.")
-    parser.add_argument("--output-dir", type=Path, default=Path("training/output/novyrix-scratch"))
+    parser.add_argument("--output-dir", type=Path, default=Path("training/output/cyran-scratch"))
     parser.add_argument("--source-manifest", type=Path, nargs="*", default=[],
                         help="Optional JSON manifests describing corpus sources and licenses.")
     parser.add_argument("--steps", type=int, default=10000)
@@ -464,7 +473,7 @@ def main() -> None:
     parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument(
         "--instruction-fraction", type=float,
-        default=float(os.environ.get("NOVYRIX_INSTRUCTION_FRACTION", "0.65")),
+        default=float(get_env("CYRAN_INSTRUCTION_FRACTION", "0.65")),
         help="Share of batches sampled from chat/instruction examples when web text is also present.",
     )
     parser.add_argument("--seed", type=int, default=42)
@@ -535,7 +544,7 @@ def main() -> None:
         flush=True,
     )
 
-    model = NovyrixScratchLM(config).to(device)
+    model = CyranScratchLM(config).to(device)
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
     )

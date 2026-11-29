@@ -40,7 +40,7 @@ PYTHON_SOURCE = {
     "filter": "Unique instruction/output pairs; Python output must parse with ast.parse. Syntax validation is not correctness verification.",
 }
 MANUAL_SOURCE = {
-    "dataset": "Novyrix reviewed evaluation corrections",
+    "dataset": "Cyran reviewed evaluation corrections",
     "revision": "project source",
     "license": "Original project content",
     "filter": "Targeted, reviewed answers written to correct observed tier-specific failures.",
@@ -193,7 +193,9 @@ def _read_jsonl(path: Path) -> list[dict]:
 
 
 def _read_manual_examples(tier: str) -> list[dict]:
-    path = MANUAL_EXAMPLES / f"novyrix_{tier}.jsonl"
+    path = MANUAL_EXAMPLES / f"cyran_{tier}.jsonl"
+    if not path.is_file():
+        path = MANUAL_EXAMPLES / f"novyrix_{tier}.jsonl"
     if not path.is_file():
         return []
     records = _read_jsonl(path)
@@ -254,7 +256,7 @@ def main() -> None:
     }
     PREPARED.mkdir(parents=True, exist_ok=True)
     for tier, records in tier_records.items():
-        _write_jsonl_atomic(PREPARED / f"novyrix_{tier}.jsonl", records)
+        _write_jsonl_atomic(PREPARED / f"cyran_{tier}.jsonl", records)
 
     source_manifest = {
         "prepared_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -277,11 +279,11 @@ def main() -> None:
             },
         },
         "tier_mixtures": {
-            "4.0": [OASST_REPO, PYTHON_REPO, "Novyrix 4.0 curated examples", "Novyrix reviewed evaluation corrections"],
-            "5.0": [OASST_REPO, PYTHON_REPO, "Novyrix 5.0 curated examples", "Novyrix reviewed evaluation corrections"],
-            "6.0": [OASST_REPO, PYTHON_REPO, "Novyrix 6.0 curated examples", "Novyrix reviewed evaluation corrections"],
+            "4.0": [OASST_REPO, PYTHON_REPO, "Cyran 4.0 curated examples", "Cyran reviewed evaluation corrections"],
+            "5.0": [OASST_REPO, PYTHON_REPO, "Cyran 5.0 curated examples", "Cyran reviewed evaluation corrections"],
+            "6.0": [OASST_REPO, PYTHON_REPO, "Cyran 6.0 curated examples", "Cyran reviewed evaluation corrections"],
         },
-        "note": "All model parameters are initialized and trained by Novyrix; these external corpora provide examples only.",
+        "note": "All model parameters are initialized and trained by Cyran; these external corpora provide examples only.",
     }
     (PREPARED / "SOURCES.json").write_text(json.dumps(source_manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     tier_sources = {
@@ -299,7 +301,7 @@ def main() -> None:
             json.dumps(specific, ensure_ascii=False, indent=2), encoding="utf-8"
         )
     for tier, records in tier_records.items():
-        print(f"Novyrix {tier.replace('_', '.')}: {len(records)} records -> {PREPARED / f'novyrix_{tier}.jsonl'}")
+        print(f"Cyran {tier.replace('_', '.')}: {len(records)} records -> {PREPARED / f'cyran_{tier}.jsonl'}")
     print(f"OASST messages={accepted_oasst_messages}; examples={len(general)}")
     print(f"Python rows={code_stats['rows']}; valid={code_stats['kept']}; rejected={code_stats['invalid_python']}; duplicates={code_stats['duplicates']}")
     print(f"Source/license manifest: {PREPARED / 'SOURCES.json'}")

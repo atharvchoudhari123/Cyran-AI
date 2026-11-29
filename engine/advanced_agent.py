@@ -14,7 +14,7 @@ class AdvancedPlan:
 
 class AdvancedPlanner:
     """
-    Deterministic front-end planner for the Novyrix Advanced beta.
+    Deterministic front-end planner for the Cyran Advanced beta.
 
     This does not pretend to replace the language model. Its job is to turn a
     vague user request into a useful execution contract so the model knows
@@ -201,7 +201,7 @@ class AdvancedPlanner:
     def prompt_block(self, text: str) -> str:
         plan = self.plan(text)
         lines = [
-            "NOVYRIX ADVANCED EXECUTION PLAN",
+            "CYRAN ADVANCED EXECUTION PLAN",
             f"Intent: {plan.intent}",
             f"User goal: {plan.goal}",
             "Plan:",
@@ -237,7 +237,7 @@ class AdvancedPlanner:
                 "- If files or tools are available, use them as evidence and perform requested operations rather than claiming they happened.",
                 "- If a tool is unavailable, continue with the best useful answer and clearly state the limitation.",
                 "- Do not invent tool results, tests, files, web research, or completed actions.",
-                "- Do not copy another AI's personality. Novyrix should be direct, practical, creative, and independently branded.",
+                "- Do not copy another AI's personality. Cyran should be direct, practical, creative, and independently branded.",
             ]
         )
         return "\n".join(lines)

@@ -11,7 +11,7 @@
     content="width=device-width,initial-scale=1"
 >
 
-<title>Novyrix</title>
+<title>Cyran AI</title>
 
 
 <style>
@@ -780,7 +780,7 @@ pre{
 
 
 <div class="logo">
-Novyrix.
+Cyran.
 </div>
 
 
@@ -807,7 +807,7 @@ id="codeTab"
 
 <div class="bottom">
 
-Novyrix Engine<br>
+Cyran Engine<br>
 Your own API
 
 </div>
@@ -823,7 +823,7 @@ Your own API
 
 
 <strong id="title">
-Novyrix
+Cyran
 </strong>
 
 
@@ -835,21 +835,21 @@ class="model"
 >
 
 
-<option value="novyrix-4.0">
-Novyrix 4.0 — Low
+<option value="cyran-4.0">
+Cyran 4.0 — Low
 </option>
 
 
 <option
-value="novyrix-5.0"
+value="cyran-5.0"
 selected
 >
-Novyrix 5.0 — Medium
+Cyran 5.0 — Medium
 </option>
 
 
-<option value="novyrix-6.0">
-Novyrix 6.0 — High
+<option value="cyran-6.0">
+Cyran 6.0 — High
 </option>
 
 
@@ -909,7 +909,7 @@ What can I help you build?
 
 
 <p>
-Your own Novyrix AI.
+Your own Cyran AI.
 </p>
 
 
@@ -936,7 +936,7 @@ Your own Novyrix AI.
 
 <textarea
 id="input"
-placeholder="Message Novyrix..."
+placeholder="Message Cyran..."
 ></textarea>
 
 
@@ -980,7 +980,7 @@ Coding Playground
 
 
 <p>
-Build code using the selected Novyrix model.
+Build code using the selected Cyran model.
 </p>
 
 
@@ -1000,7 +1000,7 @@ font-weight:800;
 cursor:pointer;
 "
 >
-Ask Novyrix
+Ask Cyran
 </button>
 
 
@@ -1022,7 +1022,7 @@ Request
 
 
 <span id="codeModel">
-Novyrix 5.0
+Cyran 5.0
 </span>
 
 
@@ -1157,8 +1157,8 @@ function createBrowserAccountId(){
     return "browser-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 }
 
-const accountId = localStorage.getItem("novyrix-account") || createBrowserAccountId();
-localStorage.setItem("novyrix-account", accountId);
+const accountId = localStorage.getItem("cyran-account") || localStorage.getItem("novyrix-account") || createBrowserAccountId();
+localStorage.setItem("cyran-account", accountId);
 const tokenPill = document.getElementById("tokenPill");
 const billingButton = document.getElementById("billingButton");
 const devModeButton = document.getElementById("devModeButton");
@@ -1166,7 +1166,7 @@ let devModeEnabled = false;
 
 async function refreshAccount(){
     try{
-        const response = await fetch("/v1/account",{headers:{"X-Novyrix-Account":accountId}});
+        const response = await fetch("/v1/account",{headers:{"X-Cyran-Account":accountId}});
         const data = await response.json();
         if(response.ok){
             devModeEnabled = Boolean(data.dev_mode);
@@ -1178,10 +1178,10 @@ async function refreshAccount(){
             devModeButton.setAttribute("aria-pressed", String(devModeEnabled));
             const membership=data.membership || "free";
             [...model.options].forEach(option=>{
-                option.disabled=!devModeEnabled && ((option.value==="novyrix-5.0" && membership==="free") || (option.value==="novyrix-6.0" && membership!=="premium"));
+                option.disabled=!devModeEnabled && ((option.value==="cyran-5.0" && membership==="free") || (option.value==="cyran-6.0" && membership!=="premium"));
             });
             if(model.selectedOptions[0]?.disabled){
-                model.value="novyrix-4.0";
+                model.value="cyran-4.0";
             }
         }
     }catch(error){ tokenPill.textContent="Tokens: unavailable"; }
@@ -1190,7 +1190,7 @@ refreshAccount();
 setInterval(refreshAccount,30000);
 
 billingButton.onclick=()=>{
-    alert("Billing UI is ready for Stripe integration. Core unlocks Novyrix 5.0; Premium unlocks Novyrix 6.0.");
+    alert("Billing UI is ready for Stripe integration. Core unlocks Cyran 5.0; Premium unlocks Cyran 6.0.");
 };
 
 devModeButton.onclick=async()=>{
@@ -1377,8 +1377,8 @@ async function sendMessage(){
     let answer = "";
     let assistantBubble = null;
     try{
-        const response = await fetch("/v1/chat/completions", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:model.value,messages:history,mode:"chat",stream:true}),headers:{"Content-Type":"application/json","X-Novyrix-Account":accountId}});
-        if(!response.ok){let detail="Novyrix request failed.";try{const data=await response.json();detail=data.detail||detail;}catch(_error){}throw new Error(detail);}
+        const response = await fetch("/v1/chat/completions", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:model.value,messages:history,mode:"chat",stream:true}),headers:{"Content-Type":"application/json","X-Cyran-Account":accountId}});
+        if(!response.ok){let detail="Cyran request failed.";try{const data=await response.json();detail=data.detail||detail;}catch(_error){}throw new Error(detail);}
         if(!response.body) throw new Error("Streaming is not supported by this browser.");
         assistantBubble = addMessage("assistant", "");
         const reader=response.body.getReader();
@@ -1393,7 +1393,7 @@ async function sendMessage(){
                 if(payload === "[DONE]") continue;
                 if(!payload) continue;
                 const data = JSON.parse(payload);
-                if(data.error) throw new Error(data.error.message || "Novyrix generation failed.");
+                if(data.error) throw new Error(data.error.message || "Cyran generation failed.");
                 const chunk = data?.choices?.[0]?.delta?.content || "";
                 if(chunk){
                     answer += chunk;
@@ -1415,7 +1415,7 @@ async function sendMessage(){
         buffer += decoder.decode().replace(/\r/g, "");
         if(buffer.trim()) handleSSEEvent(buffer);
 
-        if(!answer) throw new Error("Novyrix returned no answer.");
+        if(!answer) throw new Error("Cyran returned no answer.");
         history.push({role:"assistant",content:answer});
     }catch(error){
         if(assistantBubble) assistantBubble.textContent="Error: "+error.message; else addMessage("assistant","Error: "+error.message);
@@ -1506,7 +1506,7 @@ document
                 "title"
             )
             .textContent =
-            "Novyrix";
+            "Cyran";
 
     };
 
@@ -1582,7 +1582,7 @@ document
         const output=document.getElementById("code"); const state=document.getElementById("codeState");
         state.textContent="Generating…"; output.textContent=""; lastCode="";
         try{
-            const response=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","X-Novyrix-Account":accountId},body:JSON.stringify({model:model.value,mode:"code",messages:[{role:"user",content:request}],stream:true})});
+            const response=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","X-Cyran-Account":accountId},body:JSON.stringify({model:model.value,mode:"code",messages:[{role:"user",content:request}],stream:true})});
             if(!response.ok){let detail="Coding request failed.";try{const data=await response.json();detail=data.detail||detail;}catch(_error){}throw new Error(detail);}
             const reader=response.body.getReader();
             const decoder=new TextDecoder();
@@ -1714,7 +1714,7 @@ document
 
 
         link.download =
-            "novyrix-generated.txt";
+            "cyran-generated.txt";
 
 
         document

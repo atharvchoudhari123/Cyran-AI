@@ -1,7 +1,7 @@
-"""Stream license-checked public text into exact-size Novyrix web corpora.
+"""Stream license-checked public text into exact-size Cyran web corpora.
 
 Sources are the filtered Common Pile corpora whose records carry CC0 or public
-domain metadata. This downloads only the portions needed for Novyrix's targets;
+domain metadata. This downloads only the portions needed for Cyran's targets;
 it does not scrape arbitrary sites or invent/pad examples.
 """
 from __future__ import annotations
@@ -14,13 +14,17 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from .env_compat import get_env
+except ImportError:  # direct script execution
+    from env_compat import get_env
 from datasets import load_dataset
 from huggingface_hub import HfApi
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "training" / "data" / "prepared" / "renamed" / "web"
-MAX_TEXT_BYTES = int(os.environ.get("NOVYRIX_WEB_MAX_TEXT_BYTES", "2048"))
+MAX_TEXT_BYTES = int(get_env("CYRAN_WEB_MAX_TEXT_BYTES", "2048"))
 
 SOURCES = {
     "arxiv": {
@@ -154,7 +158,7 @@ def _write_shard(name: str, source_key: str, count: int, skip: int, revision: st
 
 def main() -> None:
     if MAX_TEXT_BYTES < 256:
-        raise ValueError("NOVYRIX_WEB_MAX_TEXT_BYTES must be at least 256")
+        raise ValueError("CYRAN_WEB_MAX_TEXT_BYTES must be at least 256")
 
     api = HfApi()
     revisions = {}
@@ -194,7 +198,7 @@ def main() -> None:
             json.dumps({**details, "prepared_at_utc": manifest["prepared_at_utc"]}, indent=2),
             encoding="utf-8",
         )
-        print(f"Novyrix {tier}: {details['web_examples']:,} verified web examples")
+        print(f"Cyran {tier}: {details['web_examples']:,} verified web examples")
     print(f"License and revision manifest: {manifest_path}")
 
 

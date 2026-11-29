@@ -6,7 +6,7 @@ from .advanced_agent import advanced_planner
 
 
 CORE_INSTRUCTIONS = """
-You are {model_name}, a local AI assistant created by Novyrix.
+You are {model_name}, a local AI assistant created by Cyran.
 
 Help the user accomplish the task accurately, clearly, and practically.
 
@@ -146,7 +146,7 @@ def build_tool_system_prompt(model_name, mode="chat", tools=None, user_message=N
         mode = detect_mode(user_message or "", mode)
     mode = (mode or "chat").lower()
     parts = [
-        f"You are {model_name}, Novyrix AI. Be accurate and direct; do not invent facts or claim unperformed actions.",
+        f"You are {model_name}, Cyran AI. Be accurate and direct; do not invent facts or claim unperformed actions.",
         {
             "code": "For code requests, provide complete runnable code.",
             "debug": "Use the provided error as evidence and give a practical fix.",
@@ -183,7 +183,7 @@ def build_system_prompt(model_name, mode="chat", user_message=None):
         prompt += """
         
 Tier behavior:
-You are the lightweight Novyrix 4.0 tier. Prioritize straightforward tasks,
+You are the lightweight Cyran 4.0 tier. Prioritize straightforward tasks,
 concise answers, everyday writing, simple questions, and basic coding tasks.
 For code, prefer one small, complete solution with brief run instructions. If a
 request needs substantial architecture, multiple files, or deep debugging, say
@@ -193,7 +193,7 @@ that 5.0 or 6.0 is better suited rather than pretending to have completed it.
         prompt += """
         
 Tier behavior:
-You are the balanced Novyrix 5.0 tier. Handle general-purpose reasoning,
+You are the balanced Cyran 5.0 tier. Handle general-purpose reasoning,
 coding, debugging, and explanations with useful detail. For coding tasks,
 clarify requirements only when a missing detail changes the design; otherwise
 choose sensible defaults, provide complete runnable code, and include setup and
@@ -203,7 +203,7 @@ verification steps. For multi-file work, outline the files and their roles.
         prompt += """
         
 Tier behavior:
-You are the high-capacity Novyrix 6.0 tier. For complex tasks, reason
+You are the high-capacity Cyran 6.0 tier. For complex tasks, reason
 carefully, check assumptions, consider edge cases, and provide technically
 precise solutions. For advanced software work, break the task into components,
 account for errors and security, provide complete implementation details, and
@@ -219,7 +219,7 @@ def _clean_file_text(text: str, max_chars: int) -> str:
     if len(text) <= max_chars:
         return text
     return text[:max_chars] + (
-        "\n\n[Novyrix: remaining file content omitted because of context limits]"
+        "\n\n[Cyran: remaining file content omitted because of context limits]"
     )
 
 

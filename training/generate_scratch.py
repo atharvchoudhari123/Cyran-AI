@@ -1,4 +1,4 @@
-"""Generate a continuation with a saved Novyrix scratch-LM checkpoint."""
+"""Generate a continuation with a saved Cyran scratch-LM checkpoint."""
 from __future__ import annotations
 
 import argparse
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from scratch_lm import ByteTokenizer, ModelConfig, NovyrixScratchLM, choose_device
+from scratch_lm import ByteTokenizer, ModelConfig, CyranScratchLM, choose_device
 
 
 def main() -> None:
@@ -22,7 +22,7 @@ def main() -> None:
     device = choose_device(args.device)
     payload = torch.load(args.checkpoint, map_location=device, weights_only=True)
     config = ModelConfig(**payload["model_config"])
-    model = NovyrixScratchLM(config).to(device)
+    model = CyranScratchLM(config).to(device)
     model.load_state_dict(payload["model_state_dict"], strict=True)
     model.eval()
 

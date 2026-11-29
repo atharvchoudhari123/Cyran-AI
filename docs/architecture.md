@@ -1,12 +1,12 @@
-# Novyrix Architecture
+# Cyran Architecture
 
 Browser
     |
     v
-Novyrix API
+Cyran API
     |
     v
-Novyrix Engine
+Cyran Engine
     |
     +-- Model Registry
     |
@@ -17,10 +17,10 @@ Novyrix Engine
     +-- File handling
     |
     v
-Novyrix Runtime
+Cyran Runtime
     |
     v
-Novyrix Model
+Cyran Model
 
 The runtime is deliberately separated from the API so the model
 implementation can change without rewriting the frontend.

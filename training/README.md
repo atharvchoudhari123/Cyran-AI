@@ -1,8 +1,8 @@
-# Novyrix scratch training
+# Cyran scratch training
 
-Novyrix's text models use a custom decoder-only Transformer initialized from random weights. The training and inference paths do not load any pretrained language-model checkpoint.
+Cyran's text models use a custom decoder-only Transformer initialized from random weights. The training and inference paths do not load any pretrained language-model checkpoint.
 
-## Train the three Novyrix tiers
+## Train the three Cyran tiers
 
 From the project root, activate the virtual environment and run:
 
@@ -11,12 +11,12 @@ From the project root, activate the virtual environment and run:
 ```
 
 The script uses pinned public examples by default, or datasets supplied through
-`NOVYRIX_DATASET_4_0`, `NOVYRIX_DATASET_5_0`, and `NOVYRIX_DATASET_6_0`.
+`CYRAN_DATASET_4_0`, `CYRAN_DATASET_5_0`, and `CYRAN_DATASET_6_0`.
 For a pipeline-only experiment using only the tiny synthetic examples, opt out
 of public data explicitly:
 
 ```bash
-NOVYRIX_USE_DEMO_DATA=true NOVYRIX_USE_PUBLIC_DATA=false ./train_all.sh
+CYRAN_USE_DEMO_DATA=true CYRAN_USE_PUBLIC_DATA=false ./train_all.sh
 ```
 
 Small corpora trigger a warning; they cannot produce broad assistant capability.
@@ -31,10 +31,10 @@ This generates small demonstration datasets and trains separate architectures:
 By default, `train_all.sh` prepares pinned public corpora and uses tier-specific
 mixtures:
 
-- 4.0: reviewed English OpenAssistant conversations plus Novyrix examples
+- 4.0: reviewed English OpenAssistant conversations plus Cyran examples
 - 5.0: general conversation data plus syntax-checked Python instruction data
 - 6.0: the broadest mixture here—general conversations, Python examples, and
-  Novyrix examples
+  Cyran examples
 
 The current filtered corpora contain 9,018 conversation examples and 20,024
 Python outputs that pass Python syntax parsing. Syntax validity does not prove
@@ -61,11 +61,11 @@ millions of tensor objects into RAM. When both are present, the default mix
 favors supervised chat and instruction examples: 65% for 4.0, 60% for 5.0,
 and 55% for 6.0. 4.0 includes syntax-checked Python instruction examples
 alongside general conversations. Configure these ratios with
-`NOVYRIX_INSTRUCTION_FRACTION_4_0`, `_5_0`, and `_6_0`.
+`CYRAN_INSTRUCTION_FRACTION_4_0`, `_5_0`, and `_6_0`.
 Reviewed corrections for observed tier-specific failures live in
 `training/manual_examples/` and are included when public corpora are prepared;
 the training script also includes them when public data is disabled.
-At runtime, Novyrix can answer a close match from that same tier's reviewed
+At runtime, Cyran can answer a close match from that same tier's reviewed
 correction directly. This is a small local fallback for those specific tasks;
 other requests still use the selected checkpoint and its unreadable-output guard.
 
@@ -75,7 +75,7 @@ millions of available records. Reaching a full pass at the current batch sizes
 would require hundreds of thousands to over a million optimizer steps. More
 records alone do not guarantee accurate answers.
 
-Disable public data with `NOVYRIX_USE_PUBLIC_DATA=false` and provide your own
+Disable public data with `CYRAN_USE_PUBLIC_DATA=false` and provide your own
 licensed corpora. The default training budgets scale by tier: 5,000 steps for
 4.0, 12,000 for 5.0, and 24,000 for 6.0, with context lengths of 512/1024/2048
 byte tokens. Because the tokenizer is byte-based, these are byte windows, not
@@ -86,17 +86,17 @@ If interrupted, the previous checkpoint remains usable and the training
 manifest stays marked `in_progress`. Restart the API after training so its
 in-memory model cache loads the new checkpoint.
 
-Override all tiers with `NOVYRIX_TRAIN_STEPS`, or a single tier with
-`NOVYRIX_TRAIN_STEPS_4_0`, `NOVYRIX_TRAIN_STEPS_5_0`, or
-`NOVYRIX_TRAIN_STEPS_6_0`. `NOVYRIX_BATCH_SIZE`, `NOVYRIX_GRAD_ACCUM`,
-`NOVYRIX_CONTEXT_LENGTH`, `NOVYRIX_LR`, `NOVYRIX_EVAL_EVERY`,
-`NOVYRIX_EVAL_BATCHES`, and `NOVYRIX_EARLY_STOP_PATIENCE` tune the run.
+Override all tiers with `CYRAN_TRAIN_STEPS`, or a single tier with
+`CYRAN_TRAIN_STEPS_4_0`, `CYRAN_TRAIN_STEPS_5_0`, or
+`CYRAN_TRAIN_STEPS_6_0`. `CYRAN_BATCH_SIZE`, `CYRAN_GRAD_ACCUM`,
+`CYRAN_CONTEXT_LENGTH`, `CYRAN_LR`, `CYRAN_EVAL_EVERY`,
+`CYRAN_EVAL_BATCHES`, and `CYRAN_EARLY_STOP_PATIENCE` tune the run.
 Set patience to `0` to disable early stopping. Training time depends on
 hardware; a dry run prints the plan without starting training or changing
 checkpoints:
 
 ```bash
-NOVYRIX_DRY_RUN=true ./train_all.sh
+CYRAN_DRY_RUN=true ./train_all.sh
 ```
 
 The model uses a reversible UTF-8 byte tokenizer. Chat JSONL records with

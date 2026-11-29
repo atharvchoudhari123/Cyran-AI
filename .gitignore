@@ -13,3 +13,6 @@ training/data/external/
 training/data/prepared/
 training/data/renamed/
 training/data/novyrix_*.jsonl
+
+# Legacy Novyrix datasets remain ignored for checkpoint/training compatibility.
+training/data/cyran_*.jsonl

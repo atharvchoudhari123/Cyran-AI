@@ -5,11 +5,11 @@ import threading
 
 import torch
 
-from training.scratch_lm import ByteTokenizer, ModelConfig, NovyrixScratchLM
+from training.scratch_lm import ByteTokenizer, ModelConfig, CyranScratchLM
 
 
 class ModelRuntime:
-    """Inference runtime for Novyrix-owned, scratch-trained checkpoints only."""
+    """Inference runtime for Cyran-owned, scratch-trained checkpoints only."""
 
     def __init__(self):
         self.cache = {}
@@ -33,12 +33,12 @@ class ModelRuntime:
 
             if not checkpoint_path.is_file():
                 raise FileNotFoundError(
-                    f"Novyrix scratch checkpoint not found: {checkpoint_path}. "
-                    "Train this tier with the Novyrix from-scratch pipeline first."
+                    f"Cyran scratch checkpoint not found: {checkpoint_path}. "
+                    "Train this tier with the Cyran from-scratch pipeline first."
                 )
 
             device = self.get_device()
-            print(f"Loading Novyrix scratch model on {device}: {checkpoint_path}")
+            print(f"Loading Cyran scratch model on {device}: {checkpoint_path}")
             try:
                 payload = torch.load(
                     checkpoint_path, map_location=device, weights_only=True
@@ -46,12 +46,12 @@ class ModelRuntime:
                 if payload.get("provenance") != "random initialization; no pretrained weights":
                     raise ValueError("Checkpoint provenance is not marked as scratch-trained.")
                 config = ModelConfig(**payload["model_config"])
-                model = NovyrixScratchLM(config).to(device)
+                model = CyranScratchLM(config).to(device)
                 model.load_state_dict(payload["model_state_dict"], strict=True)
                 model.eval()
             except Exception as error:
                 raise RuntimeError(
-                    f"Could not load Novyrix scratch checkpoint {checkpoint_path}: {error}"
+                    f"Could not load Cyran scratch checkpoint {checkpoint_path}: {error}"
                 ) from error
 
             loaded = (ByteTokenizer(), model, device)

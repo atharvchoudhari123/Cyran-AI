@@ -65,7 +65,7 @@ def _answer_simple_arithmetic(text):
     return f"{expression} = {result}"
 
 
-class NovyrixEngine:
+class CyranEngine:
     def __init__(self):
         self.orchestrator = AgentOrchestrator()
 
@@ -78,12 +78,12 @@ class NovyrixEngine:
         max_new_tokens=512,
         plugins=None,
     ):
-        # Accept legacy Novyrix IDs while using canonical Novyrix IDs internally.
+        # Accept legacy Cyran IDs while using canonical Cyran IDs internally.
         canonical_model_id = normalize_model_id(model_id)
         model = get_model(canonical_model_id)
 
         if model is None:
-            raise ValueError(f"Unknown Novyrix model: {model_id}")
+            raise ValueError(f"Unknown Cyran model: {model_id}")
 
         normalized = memory.normalize(messages)
 
@@ -158,7 +158,7 @@ class NovyrixEngine:
         canonical_model_id = normalize_model_id(model_id)
         model = get_model(canonical_model_id)
         if model is None:
-            raise ValueError(f"Unknown Novyrix model: {model_id}")
+            raise ValueError(f"Unknown Cyran model: {model_id}")
 
         normalized = memory.normalize(messages)
         user_message = ""
@@ -226,4 +226,6 @@ class NovyrixEngine:
 
 
 
-engine = NovyrixEngine()
+# Keep historical imports working for integrations that import this class.
+NovyrixEngine = CyranEngine
+engine = CyranEngine()

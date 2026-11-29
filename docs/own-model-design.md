@@ -1,18 +1,18 @@
-# Novyrix from-scratch model: design and staged implementation
+# Cyran from-scratch model: design and staged implementation
 
 ## Goal
 
-Build a language model whose neural-network weights are initialized and trained by the Novyrix project. Do not load pretrained Qwen, Llama, GPT, or other foundation-model weights in the scratch path.
+Build a language model whose neural-network weights are initialized and trained by the Cyran project. Do not load pretrained Qwen, Llama, GPT, or other foundation-model weights in the scratch path.
 
-This is distinct from the existing product/agent stack. The current Novyrix tiers use a pretrained Qwen checkpoint by default and the current standard training pipeline fine-tunes pretrained checkpoints. Keep that path available as a clearly labeled baseline while the scratch model is developed on this branch.
+This is distinct from the existing product/agent stack. The current Cyran tiers use a pretrained Qwen checkpoint by default and the current standard training pipeline fine-tunes pretrained checkpoints. Keep that path available as a clearly labeled baseline while the scratch model is developed on this branch.
 
 ## What “our own model” means here
 
-- Novyrix owns the model definition, initialization, training recipe, and resulting checkpoints.
+- Cyran owns the model definition, initialization, training recipe, and resulting checkpoints.
 - Scratch language-model weights start from random initialization; no pretrained language-model weights are imported.
 - Data sources, licenses, filtering, and deduplication must be recorded before any substantial pretraining run.
 - Evaluation reports the exact checkpoint, data, compute, and metrics. Do not call an untrained/random checkpoint a capable assistant.
-- Third-party libraries may provide tensor operations and training utilities. Using PyTorch does not make pretrained weights of another model part of Novyrix.
+- Third-party libraries may provide tensor operations and training utilities. Using PyTorch does not make pretrained weights of another model part of Cyran.
 
 ## Important capability trade-off
 
@@ -27,7 +27,7 @@ Example command (use only text files you have permission to train on):
 ```bash
 python3 training/scratch_lm.py \
   --corpus path/to/approved-corpus.txt \
-  --output-dir training/output/novyrix-scratch \
+  --output-dir training/output/cyran-scratch \
   --steps 10000
 ```
 
@@ -39,9 +39,9 @@ This code has been added but has not yet been smoke-trained or independently val
 2. **Architecture:** Implement and validate a compact decoder-only causal Transformer with learned positions, causal self-attention, MLP blocks, normalization, and documented tied embeddings. Initialize all weights randomly and keep configuration versioned.
 3. **Pretraining:** Train next-token prediction on deduplicated, licensed text/code corpora. Add deterministic data manifests, packed sequences, validation splits, checkpoint/resume, gradient accumulation, mixed precision where supported, and loss/throughput reporting before scaling up.
 4. **Instruction tuning:** Only after healthy pretraining, tune on a separately licensed and documented instruction dataset. Keep pretraining and instruction-tuning checkpoints distinct.
-5. **Inference:** Add a separate runtime/registry entry for the scratch checkpoint and tokenizer. Never silently fall back to a Qwen checkpoint under a Novyrix scratch-model name.
+5. **Inference:** Add a separate runtime/registry entry for the scratch checkpoint and tokenizer. Never silently fall back to a Qwen checkpoint under a Cyran scratch-model name.
 6. **Evaluation:** Track validation loss/perplexity and task-level evaluations, including code generation and factuality. Report failures and compare with the existing Qwen baseline at appropriate resource budgets.
-7. **Product integration:** Keep the current Novyrix UI, API, agent, and tools independent of model choice. Expose actual model provenance and capability status in configuration/UI.
+7. **Product integration:** Keep the current Cyran UI, API, agent, and tools independent of model choice. Expose actual model provenance and capability status in configuration/UI.
 
 ## Stages and gates
 
@@ -53,7 +53,7 @@ This code has been added but has not yet been smoke-trained or independently val
 
 ## Acceptance criteria for a real scratch checkpoint
 
-- The model architecture is instantiated from a Novyrix config with random initialization.
+- The model architecture is instantiated from a Cyran config with random initialization.
 - No third-party pretrained checkpoint is fetched or loaded in the scratch training or inference path.
 - The tokenizer format is documented and saved with the checkpoint (the Stage 1 byte codec is not described as a trained BPE tokenizer).
 - Training logs and manifests identify data provenance, configuration, seed, and steps.
@@ -62,4 +62,4 @@ This code has been added but has not yet been smoke-trained or independently val
 
 ## Current status
 
-The initial architecture/trainer code is committed on this branch but has not yet been smoke-trained or independently validated. There is no verified scratch-trained Novyrix checkpoint, substantial licensed pretraining corpus, or evidence of assistant-level capability yet.
+The initial architecture/trainer code is committed on this branch but has not yet been smoke-trained or independently validated. There is no verified scratch-trained Cyran checkpoint, substantial licensed pretraining corpus, or evidence of assistant-level capability yet.

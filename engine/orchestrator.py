@@ -51,7 +51,7 @@ class AgentOrchestrator:
 
         return (
             user_text
-            + "\n\nNovyrix Advanced tool results. Treat these as evidence; "
+            + "\n\nCyran Advanced tool results. Treat these as evidence; "
             "do not claim anything beyond what they establish:\n"
             + evidence
         )

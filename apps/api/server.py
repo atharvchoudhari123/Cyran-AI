@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from engine.context import detect_mode
+from engine.config_env import get_env
 from engine.model_registry import get_model, get_models, normalize_model_id
 from plugins.registry import PluginError, get_plugin, list_plugins, run_plugin
 
@@ -30,9 +31,9 @@ MEDIA.mkdir(parents=True, exist_ok=True)
 
 ACCOUNTS = ROOT / "storage" / "accounts"
 ACCOUNTS.mkdir(parents=True, exist_ok=True)
-DAILY_TOKENS = int(os.getenv("NOVYRIX_DAILY_TOKENS", "100"))
-MESSAGE_COST = int(os.getenv("NOVYRIX_MESSAGE_COST", "5"))
-DEV_MODE_PASSWORD = os.getenv("NOVYRIX_DEV_MODE_PASSWORD", "")
+DAILY_TOKENS = int(get_env("CYRAN_DAILY_TOKENS", "100"))
+MESSAGE_COST = int(get_env("CYRAN_MESSAGE_COST", "5"))
+DEV_MODE_PASSWORD = get_env("CYRAN_DEV_MODE_PASSWORD", "")
 DEV_SESSION_TTL_SECONDS = 12 * 60 * 60
 DEV_LOGIN_WINDOW_SECONDS = 5 * 60
 DEV_LOGIN_MAX_FAILURES = 8
@@ -67,9 +68,9 @@ def _save_account(account_id: str, data: dict):
 
 def _model_allowed(model_id: str, membership: str) -> bool:
     return (
-        model_id == "novyrix-4.0"
-        or (model_id == "novyrix-5.0" and membership in {"core", "premium"})
-        or (model_id == "novyrix-6.0" and membership == "premium")
+        model_id == "cyran-4.0"
+        or (model_id == "cyran-5.0" and membership in {"core", "premium"})
+        or (model_id == "cyran-6.0" and membership == "premium")
     )
 
 def _is_dev_session(token: str | None) -> bool:
@@ -107,9 +108,9 @@ def _reserve_message(account_id: str, model_id: str, dev_mode: bool = False):
     return data, source
 
 
-app = FastAPI(title="Novyrix API", version="0.5.0")
+app = FastAPI(title="Cyran AI API", version="0.5.0")
 
-FAST_MODE = os.getenv("NOVYRIX_FAST_MODE", "false").strip().lower() == "true"
+FAST_MODE = get_env("CYRAN_FAST_MODE", "false").strip().lower() == "true"
 
 
 class Message(BaseModel):
@@ -125,7 +126,7 @@ class ChatFile(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    model: str = "novyrix-5.0"
+    model: str = "cyran-5.0"
     messages: list[Message] = Field(default_factory=list)
     files: list[ChatFile] = Field(default_factory=list)
     mode: str = "chat"
@@ -155,10 +156,10 @@ def media_url(path: Path) -> str:
 async def health():
     return {
         "ok": True,
-        "service": "novyrix-api",
+        "service": "cyran-ai-api",
         "version": "0.5.0",
         "fast_mode": FAST_MODE,
-        "text_model_provenance": "Novyrix scratch checkpoints only",
+        "text_model_provenance": "Cyran scratch checkpoints only",
         "media": {"image": True, "video": True},
     }
 
@@ -171,7 +172,7 @@ async def models():
             {
                 "id": model["id"],
                 "object": "model",
-                "owned_by": "novyrix",
+                "owned_by": "cyran",
                 "display_name": model["display_name"],
                 "tier": model.get("tier"),
                 "capabilities": model.get("capabilities", []),
@@ -198,7 +199,7 @@ async def plugin_run(plugin_id: str, arguments: dict | None = None):
 
 @app.post("/v1/files")
 async def upload_files(files: list[UploadFile] = File(...)):
-    max_size = int(os.getenv("NOVYRIX_MAX_FILE_MB", "50")) * 1024 * 1024
+    max_size = int(get_env("CYRAN_MAX_FILE_MB", "50")) * 1024 * 1024
     text_extensions = {
         ".txt", ".md", ".json", ".js", ".ts", ".tsx", ".jsx", ".py",
         ".html", ".css", ".csv", ".xml", ".yaml", ".yml", ".sql",
@@ -250,11 +251,11 @@ async def media_capabilities():
     return {
         "image_generation": {
             "enabled": True,
-            "model": os.getenv("NOVYRIX_IMAGE_MODEL", "stable-diffusion-v1-5/stable-diffusion-v1-5"),
+            "model": get_env("CYRAN_IMAGE_MODEL", "stable-diffusion-v1-5/stable-diffusion-v1-5"),
         },
         "video_generation": {
             "enabled": True,
-            "model": os.getenv("NOVYRIX_VIDEO_MODEL", "zai-org/CogVideoX-2b"),
+            "model": get_env("CYRAN_VIDEO_MODEL", "zai-org/CogVideoX-2b"),
         },
     }
 
@@ -330,8 +331,8 @@ def make_fast_response(request: ChatRequest) -> str:
     lower = user_text.lower()
     if lower in {"hi", "hello", "hey", "yo", "hiya"}:
         return "Hello! How can I help you today?"
-    if lower in {"who are you", "what are you", "what is novyrix"}:
-        return "I'm Novyrix, an AI assistant."
+    if lower in {"who are you", "what are you", "what is cyran"}:
+        return "I'm Cyran, an AI assistant."
     if request.mode == "code":
         return "Coding mode is ready. Describe the project or code you want to build."
     if request.mode == "security":
@@ -386,7 +387,7 @@ async def unlock_dev_mode(
     token = secrets.token_urlsafe(32)
     DEV_MODE_SESSIONS[token] = now + DEV_SESSION_TTL_SECONDS
     response.set_cookie(
-        key="novyrix_dev_session",
+        key="cyran_dev_session",
         value=token,
         max_age=DEV_SESSION_TTL_SECONDS,
         httponly=True,
@@ -400,57 +401,66 @@ async def unlock_dev_mode(
 @app.post("/v1/dev-mode/lock")
 async def lock_dev_mode(
     response: Response,
-    dev_session: str | None = Cookie(default=None, alias="novyrix_dev_session"),
+    dev_session: str | None = Cookie(default=None, alias="cyran_dev_session"),
+    legacy_dev_session: str | None = Cookie(default=None, alias="novyrix_dev_session"),
 ):
-    if dev_session:
-        DEV_MODE_SESSIONS.pop(dev_session, None)
+    token = dev_session or legacy_dev_session
+    if token:
+        DEV_MODE_SESSIONS.pop(token, None)
     response.delete_cookie(
-        key="novyrix_dev_session", path="/v1", httponly=True, samesite="strict"
+        key="cyran_dev_session", path="/v1", httponly=True, samesite="strict"
     )
     return {"enabled": False}
 
 
 @app.get("/v1/account")
 async def account(
-    x_novyrix_account: str = Header(default="default"),
-    dev_session: str | None = Cookie(default=None, alias="novyrix_dev_session"),
+    x_cyran_account: str = Header(default="default"),
+    dev_session: str | None = Cookie(default=None, alias="cyran_dev_session"),
+    x_novyrix_account: str | None = Header(default=None),
+    legacy_dev_session: str | None = Cookie(default=None, alias="novyrix_dev_session"),
 ):
-    data = _account_state(x_novyrix_account)
+    account_id = x_novyrix_account or x_cyran_account
+    data = _account_state(account_id)
     return {
-        "account": x_novyrix_account,
+        "account": account_id,
         "membership": data["membership"],
         "daily_tokens": data["daily_tokens"],
         "credits": data["credits"],
         "daily_token_limit": DAILY_TOKENS,
         "message_cost": MESSAGE_COST,
-        "dev_mode": _is_dev_session(dev_session),
+        "dev_mode": _is_dev_session(dev_session or legacy_dev_session),
     }
 
 @app.post("/v1/account/credits")
-async def add_credits(payload: dict, x_novyrix_account: str = Header(default="default")):
+async def add_credits(payload: dict, x_cyran_account: str = Header(default="default"), x_novyrix_account: str | None = Header(default=None)):
     amount = int(payload.get("credits", 0))
     if amount <= 0 or amount > 100000:
         raise HTTPException(status_code=400, detail="credits must be between 1 and 100000.")
-    data = _account_state(x_novyrix_account)
+    account_id = x_novyrix_account or x_cyran_account
+    data = _account_state(account_id)
     data["credits"] += amount
-    _save_account(x_novyrix_account, data)
+    _save_account(account_id, data)
     return {"credits": data["credits"], "membership": data["membership"]}
 
 @app.post("/v1/account/membership")
-async def set_membership(payload: dict, x_novyrix_account: str = Header(default="default")):
+async def set_membership(payload: dict, x_cyran_account: str = Header(default="default"), x_novyrix_account: str | None = Header(default=None)):
     membership = str(payload.get("membership", "free")).lower()
     if membership not in {"free", "core", "premium"}:
         raise HTTPException(status_code=400, detail="membership must be free, core, or premium.")
-    data = _account_state(x_novyrix_account)
+    account_id = x_novyrix_account or x_cyran_account
+    data = _account_state(account_id)
     data["membership"] = membership
-    _save_account(x_novyrix_account, data)
+    _save_account(account_id, data)
     return {"membership": membership, "daily_tokens": data["daily_tokens"], "credits": data["credits"]}
 
 @app.post("/v1/chat/completions")
 async def chat(
     request: ChatRequest,
-    x_novyrix_account: str = Header(default="default"),
-    dev_session: str | None = Cookie(default=None, alias="novyrix_dev_session"),
+    x_cyran_account: str = Header(default="default"),
+    dev_session: str | None = Cookie(default=None, alias="cyran_dev_session"),
+    x_novyrix_account: str | None = Header(default=None),
+    legacy_dev_session: str | None = Cookie(default=None, alias="novyrix_dev_session"),
 ):
     request.model = normalize_model_id(request.model)
     if not request.messages:
@@ -459,13 +469,14 @@ async def chat(
         raise HTTPException(status_code=400, detail=f"Unknown model: {request.model}")
 
     account, token_source = _reserve_message(
-        x_novyrix_account, request.model, dev_mode=_is_dev_session(dev_session)
+        x_novyrix_account or x_cyran_account, request.model,
+        dev_mode=_is_dev_session(dev_session or legacy_dev_session)
     )
 
     messages = [message.model_dump() for message in request.messages]
     files = [file.model_dump() for file in request.files]
     media_kind = media_intent(request.messages[-1].content)
-    response_id = f"novyrix-{uuid.uuid4().hex}"
+    response_id = f"cyran-{uuid.uuid4().hex}"
 
     def sse(payload):
         return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
@@ -545,7 +556,7 @@ async def chat(
 async def index():
     page = ROOT / "apps" / "web" / "index.html"
     if not page.exists():
-        raise HTTPException(status_code=404, detail="Novyrix web app not found.")
+        raise HTTPException(status_code=404, detail="Cyran web app not found.")
     html = page.read_text(encoding="utf-8")
     if "/media.js" not in html:
         html = html.replace("</body>", '<script src="/media.js"></script>\n</body>')
@@ -556,7 +567,7 @@ if __name__ == "__main__":
     import uvicorn
     uvicorn.run(
         "apps.api.server:app",
-        host=os.getenv("NOVYRIX_HOST", "0.0.0.0"),
-        port=int(os.getenv("NOVYRIX_PORT", "3000")),
+        host=get_env("CYRAN_HOST", "0.0.0.0"),
+        port=int(get_env("CYRAN_PORT", "3000")),
         reload=False,
     )

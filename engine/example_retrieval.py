@@ -9,9 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 _EXAMPLE_FILES = {
-    "novyrix-4.0": ROOT / "training" / "manual_examples" / "novyrix_4_0.jsonl",
-    "novyrix-5.0": ROOT / "training" / "manual_examples" / "novyrix_5_0.jsonl",
-    "novyrix-6.0": ROOT / "training" / "manual_examples" / "novyrix_6_0.jsonl",
+    "cyran-4.0": ROOT / "training" / "manual_examples" / "cyran_4_0.jsonl",
+    "cyran-5.0": ROOT / "training" / "manual_examples" / "cyran_5_0.jsonl",
+    "cyran-6.0": ROOT / "training" / "manual_examples" / "cyran_6_0.jsonl",
 }
 
 

@@ -88,7 +88,7 @@ def search_web(query: str, max_results: int = 6, max_chars: int = 12000):
     request = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) Novyrix/1.0",
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) Cyran/1.0",
             "Accept": "text/html",
         },
     )
@@ -104,7 +104,7 @@ def search_web(query: str, max_results: int = 6, max_chars: int = 12000):
                 [
                     "curl", "--fail", "--location", "--silent", "--show-error",
                     "--max-time", "12", "--max-filesize", "5000000",
-                    "--user-agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X) Novyrix/1.0",
+                    "--user-agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X) Cyran/1.0",
                     "--header", "Accept: text/html", url,
                 ],
                 check=True,
@@ -165,7 +165,7 @@ def fetch_webpage(url: str, max_chars: int = 30000):
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in {"http", "https"}:
         raise ValueError("Only HTTP(S) URLs are allowed.")
-    request = urllib.request.Request(url, headers={"User-Agent": "Novyrix/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Cyran/1.0"})
     with urllib.request.urlopen(request, timeout=15) as response:
         text = response.read().decode("utf-8", errors="ignore")
         return {

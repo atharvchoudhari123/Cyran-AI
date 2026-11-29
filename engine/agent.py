@@ -14,7 +14,7 @@ from .tools import (
 
 def _register_defaults():
     registry.register("calculator", "Evaluate arithmetic safely.", calculate)
-    registry.register("list_files", "List files in the Novyrix workspace.", list_files)
+    registry.register("list_files", "List files in the Cyran workspace.", list_files)
     registry.register("read_file", "Read a UTF-8 text file in the workspace.", read_file)
     registry.register("write_file", "Create or replace a text file in the workspace.", write_file)
     registry.register("edit_file", "Replace one exact text span in a workspace file.", edit_file)
@@ -36,7 +36,7 @@ class ToolDecision:
     reason: str
 
 
-class NovyrixAgent:
+class CyranAgent:
     """Lightweight deterministic tool router used by the Advanced beta."""
 
     _web_explicit_words = (
@@ -180,4 +180,6 @@ class NovyrixAgent:
         return results
 
 
-agent = NovyrixAgent()
+# Deprecated import alias for existing integrations.
+NovyrixAgent = CyranAgent
+agent = CyranAgent()

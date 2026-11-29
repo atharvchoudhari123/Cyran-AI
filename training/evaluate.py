@@ -8,7 +8,7 @@ DATA = (
     ROOT
     / "training"
     / "data"
-    / "novyrix_train.jsonl"
+    / "cyran_train.jsonl"
 )
 
 
