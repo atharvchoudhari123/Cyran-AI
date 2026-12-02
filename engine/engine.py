@@ -10,6 +10,7 @@ from .runtime import runtime
 from .response_quality import (
     UNREADABLE_FALLBACK,
     is_coding_capability_question,
+    is_explicit_unknown_response,
     is_readable_response,
     is_simple_greeting,
 )
@@ -111,7 +112,7 @@ class CyranEngine:
             return reviewed_answer
 
         tool_results = self.orchestrator.maybe_tools(canonical_model_id, user_message)
-        research_answer = self.orchestrator.research_answer(tool_results)
+        research_answer = self.orchestrator.research_answer(tool_results, model_id=canonical_model_id)
         if research_answer and mode == "chat":
             return research_answer
         if tool_results:
@@ -142,8 +143,12 @@ class CyranEngine:
             ),
             temperature=float(model.get("temperature", 0.7)),
         )
-        if not tool_results and not is_readable_response(answer):
-            return UNREADABLE_FALLBACK
+        if not is_readable_response(answer) or is_explicit_unknown_response(answer):
+            researched = self.orchestrator.research_unknown(user_message, model_id=canonical_model_id)
+            if researched:
+                return researched
+            if not is_readable_response(answer):
+                return UNREADABLE_FALLBACK
         return answer
 
     def stream(
@@ -190,7 +195,7 @@ class CyranEngine:
             return
 
         tool_results = self.orchestrator.maybe_tools(canonical_model_id, user_message)
-        research_answer = self.orchestrator.research_answer(tool_results)
+        research_answer = self.orchestrator.research_answer(tool_results, model_id=canonical_model_id)
         if research_answer and mode == "chat":
             for start in range(0, len(research_answer), 24):
                 yield research_answer[start:start + 24]
@@ -218,9 +223,15 @@ class CyranEngine:
             ),
             temperature=float(model.get("temperature", 0.7)),
         ))
-        if not tool_results and not is_readable_response(answer):
-            yield UNREADABLE_FALLBACK
-            return
+        if not is_readable_response(answer) or is_explicit_unknown_response(answer):
+            researched = self.orchestrator.research_unknown(user_message, model_id=canonical_model_id)
+            if researched:
+                for start in range(0, len(researched), 24):
+                    yield researched[start:start + 24]
+                return
+            if not is_readable_response(answer):
+                yield UNREADABLE_FALLBACK
+                return
         for start in range(0, len(answer), 24):
             yield answer[start:start + 24]
 

@@ -69,6 +69,28 @@ At runtime, Cyran can answer a close match from that same tier's reviewed
 correction directly. This is a small local fallback for those specific tasks;
 other requests still use the selected checkpoint and its unreadable-output guard.
 
+### Use local web research in the next training run
+
+Successful web searches are saved in `data/research_memory.json`. If a model
+produces unreadable text or clearly says it does not know, the engine tries a
+web search too. The cache stores the question, source snippets, citations, and
+the answer shown to the user. Queries that look like contact or sensitive
+personal information are not exported for training.
+
+`training/train_tier.py` automatically converts eligible cache entries to
+`training/data/cached_research/cyran_<tier>.jsonl` and adds that file to its
+training inputs. `train_all.sh` uses this same entry point for every tier. To
+refresh or inspect the local export before training, run:
+
+```bash
+python3 training/export_research_cache.py
+```
+
+An entry is exported only when its snippets include at least two distinct
+source domains. Time-sensitive lookups stay in the cache but are excluded from
+checkpoint training to reduce stale facts. The training run still uses its usual validation and
+checkpoint-selection process; cache export alone does not change a checkpoint.
+
 These are corpus sizes, not a promise that each record is seen during one run.
 With the default step budgets, the trainer samples only a small fraction of the
 millions of available records. Reaching a full pass at the current batch sizes

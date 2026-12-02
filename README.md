@@ -170,7 +170,15 @@ capability requires substantially more high-quality data and compute.
 
 
 ### Contribute
-If Cyran can’t answer a question, it may search the web and save the results in a local cache. You can turn cached results into training examples with a command. Review the examples and their sources before including them in training, then run the training script to update the checkpoint. Restart the API afterward and test the model.
+When Cyran searches the web, or its text output is unreadable or clearly says it does not know, it tries a web search and saves structured results in the local cache at `data/research_memory.json`. Cyran can use matching cached results for similar questions later.
+
+The next `train_all.sh` or `training/train_tier.py` run automatically exports eligible cached questions, source-based answers, and citations into tier-specific training JSONL and includes those files in the training corpus. You can also refresh the export without starting training:
+
+```bash
+python3 training/export_research_cache.py
+```
+
+Only entries with useful snippets from at least two distinct source domains are exported; prompts that appear to contain contact or sensitive personal details are excluded. Time-sensitive lookups remain in the live cache but are not taught to a checkpoint, since those facts can quickly go stale. The cache and generated JSONL stay local and are ignored by Git. Training uses the normal validation and checkpoint selection flow, so adding an example does not guarantee the model will retain every fact. Restart the API after a successful training run so it loads the updated checkpoint.
 
 Have an idea for a behavior change or another improvement? I’d be happy to create a branch for your contribution and credit you.
 

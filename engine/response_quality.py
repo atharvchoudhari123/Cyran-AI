@@ -26,6 +26,13 @@ UNREADABLE_FALLBACK = (
     "I couldn't produce a reliable answer, so I discarded the generated text. "
     "Try a simpler or more specific prompt; this model may need more training."
 )
+_EXPLICIT_UNCERTAINTY = re.compile(
+    r"\b(?:i\s+(?:do\s+not|don't)\s+know|i['’]?m\s+not\s+sure|"
+    r"i\s+cannot\s+verify|i\s+can['’]?t\s+verify|"
+    r"i\s+don['’]?t\s+have\s+enough\s+(?:information|context)|"
+    r"i\s+don['’]?t\s+know\s+enough)\b",
+    re.IGNORECASE,
+)
 
 
 def is_simple_greeting(text: str) -> bool:
@@ -51,6 +58,14 @@ def is_coding_capability_question(text: str) -> bool:
             value,
         )
     )
+
+
+def is_explicit_unknown_response(text: str) -> bool:
+    """Detect direct uncertainty so the engine can try source-backed research."""
+    value = text or ""
+    if re.search(r"\b(?:could you clarify|what do you mean|please specify|which .* do you prefer)\b", value, re.I):
+        return False
+    return bool(_EXPLICIT_UNCERTAINTY.search(value))
 
 
 @lru_cache(maxsize=1)

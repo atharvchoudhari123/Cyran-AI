@@ -375,7 +375,10 @@ def load_training_examples(
     seen_records: set[str] = set()
     duplicates = 0
 
-    def add_example(text: str, spans: list[tuple[int, int]], path: Path, line_number: int):
+    def add_example(
+        text: str, spans: list[tuple[int, int]], path: Path, line_number: int,
+        training_only: bool = False,
+    ):
         nonlocal duplicates
         exact_key = " ".join(text.split())
         if exact_key in seen_records:
@@ -389,7 +392,8 @@ def load_training_examples(
         prompt = re.sub(r"[^\w\s]", "", prompt)
         example = _encode_training_example(text, spans, tokenizer)
         if example is not None:
-            example.group_key = prompt or exact_key.casefold()
+            prefix = "__cache_train_only__:" if training_only else ""
+            example.group_key = prefix + (prompt or exact_key.casefold())
             examples.append(example)
 
     for path in paths:
@@ -409,7 +413,10 @@ def load_training_examples(
                     except json.JSONDecodeError as error:
                         raise ValueError(f"Invalid JSONL at {path}:{line_number}: {error}") from error
                     text, spans = _record_to_text_and_spans(record, path, line_number)
-                    add_example(text, spans, path, line_number)
+                    add_example(
+                        text, spans, path, line_number,
+                        training_only=record.get("category") == "web_research",
+                    )
         else:
             # Plain text corpora use next-token pretraining over paragraphs.
             with path.open("r", encoding="utf-8") as corpus:
@@ -428,9 +435,16 @@ def split_by_prompt_group(
     groups: dict[str, list[TrainingExample]] = {}
     for example in examples:
         groups.setdefault(example.group_key, []).append(example)
-    if len(groups) < 2:
+    training_only_keys = {key for key in groups if key.startswith("__cache_train_only__:")}
+    validation_keys = [key for key in groups if key not in training_only_keys]
+    if len(validation_keys) == 1 and training_only_keys:
+        validation_group = validation_keys[0]
+        train = [example for key, values in groups.items() if key != validation_group for example in values]
+        validation = list(groups[validation_group])
+        return train, validation
+    if len(validation_keys) < 2:
         raise ValueError("Need at least two distinct prompt groups for a leak-free validation split.")
-    group_keys = list(groups)
+    group_keys = list(validation_keys)
     random.Random(seed + 1).shuffle(group_keys)
     validation_count = min(
         len(group_keys) - 1,
@@ -505,7 +519,14 @@ def main() -> None:
         args.corpus, tokenizer, stats=data_stats,
         validation_fraction=args.validation_fraction, seed=args.seed,
     )
-    if len(examples) >= 2:
+    has_cache_examples = any(
+        example.group_key.startswith("__cache_train_only__:") for example in examples
+    )
+    if has_cache_examples and large_sources:
+        # Keep cached research in the training split; disk-backed sources
+        # already provide independent validation examples for this run.
+        train_memory, val_memory = examples, []
+    elif len(examples) >= 2:
         train_memory, val_memory = split_by_prompt_group(
             examples, args.validation_fraction, args.seed
         )

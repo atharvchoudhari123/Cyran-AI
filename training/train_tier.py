@@ -6,22 +6,28 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from export_research_cache import export_cache_examples
 from env_compat import get_env
 from scratch_lm import main as scratch_main
 
 
 def main() -> None:
     tier = get_env("CYRAN_TIER", "4.0")
+    export_cache_examples()
     dataset_paths = [
         Path(item).expanduser()
         for item in get_env("CYRAN_DATASET", "").split(os.pathsep)
         if item.strip()
     ]
-    output = Path(get_env("CYRAN_OUTPUT", ""))
     if not dataset_paths:
         raise FileNotFoundError("CYRAN_DATASET must name at least one JSONL or text corpus")
+    cached_examples = ROOT / "training" / "data" / "cached_research" / f"cyran_{tier.replace('.', '_')}.jsonl"
+    if cached_examples.is_file() and cached_examples.stat().st_size:
+        dataset_paths.append(cached_examples)
+    output = Path(get_env("CYRAN_OUTPUT", ""))
     for dataset in dataset_paths:
         if not dataset.is_file():
             raise FileNotFoundError(f"Training dataset not found: {dataset}")

@@ -16,3 +16,4 @@ training/data/novyrix_*.jsonl
 
 # Legacy Novyrix datasets remain ignored for checkpoint/training compatibility.
 training/data/cyran_*.jsonl
+training/data/cached_research/

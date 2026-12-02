@@ -1,4 +1,4 @@
-"""Small local, source-linked cache of web research (not model training data)."""
+"""Local source-linked web cache with an opt-in-quality gate for training export."""
 from __future__ import annotations
 
 import json
@@ -7,6 +7,7 @@ import re
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 from .config_env import get_env
 
@@ -44,7 +45,32 @@ class ResearchKnowledgeStore:
         temp.write_text(json.dumps(records[-500:], ensure_ascii=False, indent=2), encoding="utf-8")
         temp.replace(self.path)
 
-    def remember(self, query: str, result: dict) -> bool:
+    @staticmethod
+    def _training_eligible(query: str, answer: str, entries: list[dict]) -> bool:
+        """Only export source-rich, non-personal examples to training."""
+        if not query or len(query) > 500 or len(answer.strip()) < 40:
+            return False
+        if re.search(r"\b(?:password|passcode|ssn|social security|credit card|my\s+(?:phone|address|email|health|symptoms|diagnosis|medication|school|birthday|location))\b", query, re.I):
+            return False
+        if re.search(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b|\b(?:\+?\d[\d ()-]{8,}\d)\b", query):
+            return False
+        if re.search(r"\b(?:latest|current|today|yesterday|tomorrow|recent|news|price|pricing|schedule|weather|stock)\b", query, re.I):
+            return False
+        domains = set()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            snippet = str(entry.get("snippet", "")).strip()
+            url = str(entry.get("url", "")).strip()
+            parsed = urlparse(url)
+            if parsed.scheme not in {"http", "https"} or not parsed.hostname or len(snippet) < 24:
+                continue
+            domains.add(parsed.hostname.lower().removeprefix("www."))
+        return len(domains) >= 2
+
+    def remember(
+        self, query: str, result: dict, *, assistant_answer: str = "", model_id: str = ""
+    ) -> bool:
         """Cache only structured results; never cache raw pages or failed searches."""
         if not isinstance(result, dict) or result.get("verified") is not True:
             return False
@@ -59,10 +85,15 @@ class ResearchKnowledgeStore:
             })
         if not entries:
             return False
+        question = str(query or result.get("query", "")).strip()[:500]
+        answer = str(assistant_answer or format_research_result({"results": entries})).strip()[:5000]
         record = {
-            "query": str(query)[:500],
+            "query": question,
             "saved_at": datetime.now(timezone.utc).isoformat(),
             "results": entries,
+            "assistant_answer": answer,
+            "model_id": str(model_id or "")[:40],
+            "training_eligible": self._training_eligible(question, answer, entries),
         }
         with self._lock:
             records = self._read()
@@ -71,6 +102,38 @@ class ResearchKnowledgeStore:
             records.append(record)
             self._write(records)
         return True
+
+    def training_examples(self) -> list[dict]:
+        """Return source-attributed cached Q/A entries suitable for JSONL export."""
+        with self._lock:
+            records = self._read()
+        examples = []
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            query = str(record.get("query", "")).strip()
+            entries = record.get("results", [])
+            if not isinstance(entries, list):
+                continue
+            answer = str(record.get("assistant_answer", "")).strip()
+            if not answer:
+                answer = format_research_result({"results": entries}, cached=True)
+            # Older cache entries predate the explicit eligibility flag. Apply
+            # the same source and privacy checks before admitting them.
+            if not self._training_eligible(query, answer, entries):
+                continue
+            examples.append({
+                "query": query,
+                "answer": answer,
+                "model_id": str(record.get("model_id", "")),
+                "saved_at": str(record.get("saved_at", "")),
+                "sources": [
+                    {"title": str(entry.get("title", "")), "url": str(entry.get("url", ""))}
+                    for entry in entries[:4]
+                    if isinstance(entry, dict) and entry.get("url")
+                ],
+            })
+        return examples
 
     def find(self, query: str, max_age_days: int = 30) -> dict | None:
         terms = self._terms(query)
