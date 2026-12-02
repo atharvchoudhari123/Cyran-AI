@@ -172,7 +172,7 @@ capability requires substantially more high-quality data and compute.
 ### Contribute
 When Cyran searches the web, or its text output is unreadable or clearly says it does not know, it tries a web search and saves structured results in the local cache at `data/research_memory.json`. Cyran can use matching cached results for similar questions later.
 
-The next `train_all.sh` or `training/train_tier.py` run automatically exports eligible cached questions, source-based answers, and citations into tier-specific training JSONL and includes those files in the training corpus. You can also refresh the export without starting training:
+When Cyran searches, it uses the search results as evidence and writes a concise answer in its own words, with links to the sources. The answer and source snippets are saved in the local cache. The next `train_all.sh` or `training/train_tier.py` run automatically exports eligible cached questions, summarized answers, and citations into tier-specific training JSONL and includes those files in the training corpus. You can also refresh the export without starting training:
 
 ```bash
 python3 training/export_research_cache.py

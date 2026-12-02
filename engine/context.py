@@ -146,7 +146,8 @@ def build_tool_system_prompt(model_name, mode="chat", tools=None, user_message=N
         mode = detect_mode(user_message or "", mode)
     mode = (mode or "chat").lower()
     parts = [
-        f"You are {model_name}, Cyran AI. Be accurate and direct; do not invent facts or claim unperformed actions.",
+        f"You are {model_name}, Cyran AI. Be accurate; don't invent facts or actions.",
+        "Summarize web evidence in your own words; do not copy search snippets.",
         {
             "code": "For code requests, provide complete runnable code.",
             "debug": "Use the provided error as evidence and give a practical fix.",
@@ -163,7 +164,7 @@ def build_tool_system_prompt(model_name, mode="chat", tools=None, user_message=N
     elif "6.0" in lower:
         parts.append("High tier: complex tasks; check assumptions and edge cases.")
     if tools:
-        parts.append("Treat returned tool results as evidence; don't claim a tool action without success.")
+        parts.append("Treat tool results as evidence; don't claim an action without success.")
     return " ".join(parts)
 
 

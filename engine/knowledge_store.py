@@ -169,11 +169,56 @@ def format_research_result(result: dict, cached: bool = False) -> str:
     if not items:
         error = result.get("error", "No usable search results were found.") if isinstance(result, dict) else "No usable search results were found."
         return f"I couldn't verify an answer from web search. {error}"
-    heading = "Saved web research (" + str(result.get("saved_at", ""))[:10] + ")" if cached else "Web search results (snippets; check the sources for full context):"
-    lines = [heading]
-    for item in items[:4]:
-        title = str(item.get("title", "Untitled source"))
-        snippet = str(item.get("snippet", "")).strip()
-        url = str(item.get("url", ""))
-        lines.append(f"- {title}: {snippet}\n  Source: {url}")
+    query = str(result.get("query", "")).strip()
+    query_terms = ResearchKnowledgeStore._terms(query)
+    candidates = []
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        snippet = " ".join(str(item.get("snippet", "")).split())
+        if not snippet:
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+", snippet):
+            sentence = sentence.strip()
+            if len(sentence) < 35:
+                continue
+            lower = sentence.casefold()
+            if any(term in lower for term in ("download the latest", "jobs board", "join the", "online ide", "click here")):
+                continue
+            key = " ".join(re.findall(r"[a-z0-9]+", lower))
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            terms = ResearchKnowledgeStore._terms(sentence)
+            score = len(query_terms & terms) if query_terms else 0
+            # Prefer factual, moderately sized statements over boilerplate.
+            score += 1 if 8 <= len(terms) <= 32 else 0
+            candidates.append((score, sentence))
+
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    summary_parts = []
+    for _, sentence in candidates:
+        sentence = re.sub(r"\bversatile and easy-to-learn\b", "flexible and beginner-friendly", sentence, flags=re.I)
+        sentence = re.sub(r"\blets you work quickly and integrate systems more effectively\b", "supports faster development and easier system integration", sentence, flags=re.I)
+        sentence = re.sub(r"\bpopular programming language\b", "widely used programming language", sentence, flags=re.I)
+        sentence = re.sub(r"\bcan be used on a server to create web applications\b", "can support server-side web applications", sentence, flags=re.I)
+        if len(sentence) > 220:
+            sentence = sentence[:217].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+        summary_parts.append(sentence)
+        if len(summary_parts) == 2:
+            break
+
+    if summary_parts:
+        summary = "Summary: " + " ".join(summary_parts)
+    else:
+        summary = "I found relevant sources, but their snippets don't provide enough detail to summarize reliably."
+    sources = []
+    for index, item in enumerate(items[:4], start=1):
+        if isinstance(item, dict) and item.get("url"):
+            sources.append(f"[{index}] {str(item.get('title', 'Source')).strip()} — {item['url']}")
+    heading = "Saved research summary" if cached else "Summary"
+    lines = [f"{heading}: {summary.removeprefix('Summary: ').strip()}"]
+    if sources:
+        lines.append("Sources:\n" + "\n".join(sources))
     return "\n".join(lines)

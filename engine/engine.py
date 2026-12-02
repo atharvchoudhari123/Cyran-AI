@@ -93,6 +93,7 @@ class CyranEngine:
             if message.get("role") == "user":
                 user_message = message.get("content", "")
                 break
+        original_user_message = user_message
 
         arithmetic_answer = _answer_simple_arithmetic(user_message)
         if arithmetic_answer:
@@ -112,9 +113,9 @@ class CyranEngine:
             return reviewed_answer
 
         tool_results = self.orchestrator.maybe_tools(canonical_model_id, user_message)
-        research_answer = self.orchestrator.research_answer(tool_results, model_id=canonical_model_id)
-        if research_answer and mode == "chat":
-            return research_answer
+        cached_research_answer = self.orchestrator.cached_research_answer(tool_results)
+        if cached_research_answer and mode == "chat":
+            return cached_research_answer
         if tool_results:
             user_message = self.orchestrator.enrich_prompt(user_message, tool_results)
             normalized[-1]["content"] = user_message
@@ -143,8 +144,15 @@ class CyranEngine:
             ),
             temperature=float(model.get("temperature", 0.7)),
         )
+        if any(item.get("tool") == "web_search" for item in tool_results):
+            return self.orchestrator.research_answer(
+                tool_results,
+                model_id=canonical_model_id,
+                user_query=original_user_message,
+                generated_answer=answer,
+            )
         if not is_readable_response(answer) or is_explicit_unknown_response(answer):
-            researched = self.orchestrator.research_unknown(user_message, model_id=canonical_model_id)
+            researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
             if researched:
                 return researched
             if not is_readable_response(answer):
@@ -171,6 +179,7 @@ class CyranEngine:
             if message.get("role") == "user":
                 user_message = message.get("content", "")
                 break
+        original_user_message = user_message
 
         arithmetic_answer = _answer_simple_arithmetic(user_message)
         if arithmetic_answer:
@@ -195,10 +204,10 @@ class CyranEngine:
             return
 
         tool_results = self.orchestrator.maybe_tools(canonical_model_id, user_message)
-        research_answer = self.orchestrator.research_answer(tool_results, model_id=canonical_model_id)
-        if research_answer and mode == "chat":
-            for start in range(0, len(research_answer), 24):
-                yield research_answer[start:start + 24]
+        cached_research_answer = self.orchestrator.cached_research_answer(tool_results)
+        if cached_research_answer and mode == "chat":
+            for start in range(0, len(cached_research_answer), 24):
+                yield cached_research_answer[start:start + 24]
             return
         if tool_results:
             user_message = self.orchestrator.enrich_prompt(user_message, tool_results)
@@ -223,8 +232,15 @@ class CyranEngine:
             ),
             temperature=float(model.get("temperature", 0.7)),
         ))
-        if not is_readable_response(answer) or is_explicit_unknown_response(answer):
-            researched = self.orchestrator.research_unknown(user_message, model_id=canonical_model_id)
+        if any(item.get("tool") == "web_search" for item in tool_results):
+            answer = self.orchestrator.research_answer(
+                tool_results,
+                model_id=canonical_model_id,
+                user_query=original_user_message,
+                generated_answer=answer,
+            )
+        elif not is_readable_response(answer) or is_explicit_unknown_response(answer):
+            researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
             if researched:
                 for start in range(0, len(researched), 24):
                     yield researched[start:start + 24]

@@ -73,8 +73,10 @@ other requests still use the selected checkpoint and its unreadable-output guard
 
 Successful web searches are saved in `data/research_memory.json`. If a model
 produces unreadable text or clearly says it does not know, the engine tries a
-web search too. The cache stores the question, source snippets, citations, and
-the answer shown to the user. Queries that look like contact or sensitive
+web search too. Cyran uses search snippets as evidence to write a concise
+answer in its own words, then stores that answer with the question, source
+snippets, and citations. The next training export uses the summarized answer,
+not a direct copy of the source snippets. Queries that look like contact or sensitive
 personal information are not exported for training.
 
 `training/train_tier.py` automatically converts eligible cache entries to

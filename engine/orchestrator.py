@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import re
+
 from .advanced_agent import advanced_planner
 from .agent import agent
 from .agent_policy import allowed_tools
 from .knowledge_store import format_research_result, knowledge_store
+from .response_quality import is_explicit_unknown_response, is_readable_response
 from .tools.web import search_web
 
 
@@ -30,7 +33,14 @@ class AgentOrchestrator:
                 return [{
                     "tool": "web_search",
                     "reason": "Reused recent source-linked research for a closely matching question.",
-                    "result": {"verified": True, "results": cached.get("results", []), "saved_at": cached.get("saved_at"), "cached": True},
+                    "result": {
+                        "verified": True,
+                        "query": cached.get("query", user_text),
+                        "results": cached.get("results", []),
+                        "assistant_answer": cached.get("assistant_answer", ""),
+                        "saved_at": cached.get("saved_at"),
+                        "cached": True,
+                    },
                 }]
         return agent.run(decisions)
 
@@ -45,10 +55,36 @@ class AgentOrchestrator:
         if isinstance(tool_results, dict):
             tool_results = [tool_results]
 
-        evidence = "\n\n".join(
-            f"[{item['tool']}] {item['result']!r}"
-            for item in tool_results
-        )
+        web_results = [
+            item.get("result", {}) for item in tool_results
+            if item.get("tool") == "web_search"
+        ]
+        other_results = [item for item in tool_results if item.get("tool") != "web_search"]
+        if web_results and not other_results:
+            snippets = []
+            for result in web_results:
+                for source in result.get("results", [])[:2]:
+                    if not isinstance(source, dict) or not source.get("snippet"):
+                        continue
+                    snippet = " ".join(str(source["snippet"]).split())
+                    if len(snippet) > 60:
+                        snippet = snippet[:60].rsplit(" ", 1)[0]
+                    snippets.append(snippet)
+            return f"{user_text}\n\nWeb evidence: {' | '.join(snippets[:2])}"
+
+        evidence_parts = []
+        for item in tool_results:
+            if item.get("tool") == "web_search":
+                result = item.get("result", {})
+                snippets = [
+                    " ".join(str(source.get("snippet", "")).split())[:88]
+                    for source in result.get("results", [])[:2]
+                    if isinstance(source, dict) and source.get("snippet")
+                ]
+                evidence_parts.append("[web evidence; summarize, don't quote] " + " | ".join(snippets))
+            else:
+                evidence_parts.append(f"[{item['tool']}] {item['result']!r}")
+        evidence = "\n\n".join(evidence_parts)
 
         return (
             user_text
@@ -57,19 +93,82 @@ class AgentOrchestrator:
             + evidence
         )
 
-    def research_answer(self, tool_results, model_id: str = ""):
-        """Persist successful search results and return a readable cited answer."""
+    @staticmethod
+    def _contains_verbatim_snippet(answer: str, results: list[dict], phrase_words: int = 10) -> bool:
+        answer_words = re.findall(r"[a-z0-9]+", answer.casefold())
+        if len(answer_words) < phrase_words:
+            return False
+        answer_phrases = {
+            tuple(answer_words[index:index + phrase_words])
+            for index in range(len(answer_words) - phrase_words + 1)
+        }
+        for item in results:
+            if not isinstance(item, dict):
+                continue
+            source_words = re.findall(r"[a-z0-9]+", str(item.get("snippet", "")).casefold())
+            if any(
+                tuple(source_words[index:index + phrase_words]) in answer_phrases
+                for index in range(len(source_words) - phrase_words + 1)
+            ):
+                return True
+        return False
+
+    @staticmethod
+    def _attach_sources(answer: str, results: list[dict]) -> str:
+        sources = [
+            f"[{index}] {str(item.get('title', 'Source')).strip()} — {item['url']}"
+            for index, item in enumerate(results[:4], start=1)
+            if isinstance(item, dict) and item.get("url")
+        ]
+        if not sources:
+            return answer.strip()
+        return answer.strip() + "\n\nSources:\n" + "\n".join(sources)
+
+    def cached_research_answer(self, tool_results) -> str | None:
         for item in tool_results or []:
             if item.get("tool") != "web_search":
                 continue
             result = item.get("result", {})
-            answer = format_research_result(result, cached=bool(result.get("cached")))
-            if not result.get("cached"):
-                knowledge_store.remember(
-                    result.get("query", ""), result,
-                    assistant_answer=answer,
-                    model_id=model_id,
-                )
+            saved = str(result.get("assistant_answer", "")).strip()
+            if (
+                result.get("cached") and saved
+                and not saved.lower().startswith(("web search results", "saved web research"))
+                and not self._contains_verbatim_snippet(saved, result.get("results", []))
+            ):
+                return saved
+        return None
+
+    def research_answer(
+        self, tool_results, model_id: str = "", user_query: str = "",
+        generated_answer: str | None = None,
+    ):
+        """Use a concise model summary when available; otherwise summarize snippets."""
+        for item in tool_results or []:
+            if item.get("tool") != "web_search":
+                continue
+            result = item.get("result", {})
+            cached = str(result.get("assistant_answer", "")).strip()
+            if (
+                result.get("cached") and cached
+                and not cached.lower().startswith(("web search results", "saved web research"))
+                and not self._contains_verbatim_snippet(cached, result.get("results", []))
+            ):
+                return cached
+            results = result.get("results", [])
+            if (
+                generated_answer
+                and is_readable_response(generated_answer)
+                and not is_explicit_unknown_response(generated_answer)
+                and not self._contains_verbatim_snippet(generated_answer, results)
+            ):
+                answer = self._attach_sources(generated_answer, results)
+            else:
+                answer = format_research_result(result, cached=bool(result.get("cached")))
+            knowledge_store.remember(
+                result.get("query", "") or user_query, result,
+                assistant_answer=answer,
+                model_id=model_id,
+            )
             return answer
         return None
 
@@ -85,6 +184,7 @@ class AgentOrchestrator:
                 "result": {
                     "query": cached.get("query", query),
                     "results": cached.get("results", []),
+                    "assistant_answer": cached.get("assistant_answer", ""),
                     "saved_at": cached.get("saved_at"),
                     "cached": True,
                 },
