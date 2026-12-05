@@ -691,6 +691,9 @@ def main() -> None:
             if improved:
                 best_validation_loss = losses["validation"]
                 stale_evaluations = 0
+                # Training can run for hours; restore the destination if it was
+                # removed while the process was running before attempting a save.
+                args.output_dir.mkdir(parents=True, exist_ok=True)
                 temporary_checkpoint = candidate_path.with_suffix(".pt.tmp")
                 torch.save(
                     {"model_config": asdict(config),
@@ -718,6 +721,7 @@ def main() -> None:
 
     if not candidate_path.is_file():
         raise RuntimeError("Training ended without producing a validation-selected checkpoint.")
+    args.output_dir.mkdir(parents=True, exist_ok=True)
     os.replace(candidate_path, args.output_dir / "checkpoint.pt")
     run_manifest.update({
         "status": "completed",
