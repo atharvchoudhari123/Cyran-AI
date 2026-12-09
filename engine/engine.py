@@ -22,6 +22,34 @@ _ARITHMETIC_PREFIX = re.compile(
     re.IGNORECASE,
 )
 _ARITHMETIC_CHARACTERS = re.compile(r"^[0-9().+*/%\-\s]+$")
+_CODE_BLOCK = re.compile(r"```[a-zA-Z0-9_+#.-]*\s*\n.+?```", re.DOTALL)
+_SOURCE_MARKERS = re.compile(
+    r"(?m)^\s*(?:def |class |import |from |const |let |var |function |<!doctype html|<html|#!/|package |public class )"
+    r"|=>|\breturn\s+[^.!?]+;",
+    re.IGNORECASE,
+)
+
+
+def _contains_source_code(text: str) -> bool:
+    return bool(_CODE_BLOCK.search(text or "") or _SOURCE_MARKERS.search(text or ""))
+
+
+def _is_source_code_answer(text: str) -> bool:
+    return _contains_source_code(text) and is_readable_response(text)
+
+
+def _output_budget(mode: str, requested: int, model: dict) -> int:
+    if mode == "code":
+        # Checkpoints use byte-level tokens, so the normal 512-token reply cap
+        # is too short for even a small complete source file.
+        return min(4096, max(2048, max(1, requested)))
+    return min(max(1, requested), int(model.get("max_new_tokens", 512)))
+
+
+_CODE_FALLBACK = (
+    "I couldn't produce usable source code for that request. "
+    "Try asking for a smaller feature or a single file."
+)
 
 
 def _answer_simple_arithmetic(text):
@@ -138,20 +166,41 @@ class CyranEngine:
         answer = runtime.generate(
             checkpoint=checkpoint,
             messages=final_messages,
-            max_new_tokens=min(
-                max(1, max_new_tokens),
-                int(model.get("max_new_tokens", 512)),
-            ),
+            max_new_tokens=_output_budget(mode, max_new_tokens, model),
             temperature=float(model.get("temperature", 0.7)),
         )
-        if any(item.get("tool") == "web_search" for item in tool_results):
+        if mode == "code" and not _is_source_code_answer(answer):
+            # Small scratch checkpoints sometimes answer code requests with
+            # prose. Give them a second, code-only attempt instead of returning
+            # a web summary or tutorial as if it were the requested deliverable.
+            retry_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are {model['display_name']}. The user asked for source code. "
+                        "Return a complete runnable implementation in a fenced code block. "
+                        "Do not summarize search results, describe a tutorial, or give links. "
+                        "Use concise comments only when useful."
+                    ),
+                },
+                *normalized[1:],
+            ]
+            answer = runtime.generate(
+                checkpoint=checkpoint,
+                messages=retry_messages,
+                max_new_tokens=_output_budget(mode, max_new_tokens, model),
+                temperature=0.2,
+            )
+        if mode == "code" and not _is_source_code_answer(answer):
+            return _CODE_FALLBACK
+        if any(item.get("tool") == "web_search" for item in tool_results) and mode != "code":
             return self.orchestrator.research_answer(
                 tool_results,
                 model_id=canonical_model_id,
                 user_query=original_user_message,
                 generated_answer=answer,
             )
-        if not is_readable_response(answer) or is_explicit_unknown_response(answer):
+        if mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
             researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
             if researched:
                 return researched
@@ -226,20 +275,40 @@ class CyranEngine:
         answer = "".join(runtime.stream(
             checkpoint=checkpoint,
             messages=final_messages,
-            max_new_tokens=min(
-                max(1, max_new_tokens),
-                int(model.get("max_new_tokens", 512)),
-            ),
+            max_new_tokens=_output_budget(mode, max_new_tokens, model),
             temperature=float(model.get("temperature", 0.7)),
         ))
-        if any(item.get("tool") == "web_search" for item in tool_results):
+        if mode == "code" and not _is_source_code_answer(answer):
+            retry_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are {model['display_name']}. The user asked for source code. "
+                        "Return a complete runnable implementation in a fenced code block. "
+                        "Do not summarize search results, describe a tutorial, or give links. "
+                        "Use concise comments only when useful."
+                    ),
+                },
+                *normalized[1:],
+            ]
+            answer = runtime.generate(
+                checkpoint=checkpoint,
+                messages=retry_messages,
+                max_new_tokens=_output_budget(mode, max_new_tokens, model),
+                temperature=0.2,
+            )
+        if mode == "code" and not _is_source_code_answer(answer):
+            for start in range(0, len(_CODE_FALLBACK), 24):
+                yield _CODE_FALLBACK[start:start + 24]
+            return
+        if any(item.get("tool") == "web_search" for item in tool_results) and mode != "code":
             answer = self.orchestrator.research_answer(
                 tool_results,
                 model_id=canonical_model_id,
                 user_query=original_user_message,
                 generated_answer=answer,
             )
-        elif not is_readable_response(answer) or is_explicit_unknown_response(answer):
+        elif mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
             researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
             if researched:
                 for start in range(0, len(researched), 24):

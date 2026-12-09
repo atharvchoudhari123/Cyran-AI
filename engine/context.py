@@ -149,7 +149,7 @@ def build_tool_system_prompt(model_name, mode="chat", tools=None, user_message=N
         f"You are {model_name}, Cyran AI. Be accurate; don't invent facts or actions.",
         "Summarize web evidence in your own words; do not copy search snippets.",
         {
-            "code": "For code requests, provide complete runnable code.",
+            "code": "Write the requested source code in a fenced code block. Give a runnable implementation, not a summary, tutorial, or links.",
             "debug": "Use the provided error as evidence and give a practical fix.",
             "files": "Use supplied file contents as evidence.",
             "security": "Report evidence-backed risks and fixes.",
