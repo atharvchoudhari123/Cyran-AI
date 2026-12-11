@@ -33,7 +33,7 @@ class AdvancedPlanner:
         "html", "css", "javascript", "typescript", "python", "java", "c++",
         "c#", "rust", "go", "swift", "kotlin", "lua", "sql", "bash", "shell",
         "react", "vue", "next.js", "node", "node.js", "roblox", "unity",
-        "unreal", "write me", "build me", "make me", "create me",
+        "unreal",
     )
 
     _game_words = (
@@ -104,7 +104,17 @@ class AdvancedPlanner:
                 return "build"
             return "files"
 
-        if self._contains(value, self._code_words):
+        # A language or platform mention alone is often ordinary conversation
+        # ("I prefer Python", "why are you using Python?"). Only switch to code
+        # mode when the user asks for code or pairs a technical subject with an
+        # implementation action such as build, write, or create.
+        explicit_code_request = self._contains(
+            value, ("code", "coding", "program", "programming", "script", "function", "class")
+        )
+        implementation_request = self._contains(value, self._creation_words) and self._contains(
+            value, self._code_words
+        )
+        if explicit_code_request or implementation_request:
             return "code"
 
         if self._contains(value, self._research_words):
@@ -117,7 +127,10 @@ class AdvancedPlanner:
 
     @staticmethod
     def _contains(text: str, phrases: tuple[str, ...]) -> bool:
-        return any(phrase in text for phrase in phrases)
+        return any(
+            re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text)
+            for phrase in phrases
+        )
 
     def plan(self, text: str) -> AdvancedPlan:
         intent = self.classify(text)

@@ -60,6 +60,32 @@ def is_coding_capability_question(text: str) -> bool:
     )
 
 
+def language_preference_reply(text: str) -> str | None:
+    """Acknowledge a stated language preference without treating it as a code task."""
+    languages = r"python|javascript|typescript|java|c\+\+|c#|go|rust|swift|kotlin|lua|sql"
+    match = re.fullmatch(
+        rf"\s*(?:i\s+prefer|i['’]?d\s+prefer|i\s+like|let['’]?s\s+use)\s+({languages})[.!\s]*",
+        text or "",
+        re.IGNORECASE,
+    )
+    if match:
+        return f"Got it—I’ll use {match.group(1)} when you ask me to write code."
+    return None
+
+
+def conversational_repair_reply(text: str) -> str | None:
+    """Handle short confusion/filler turns without sampling or searching."""
+    value = re.sub(r"\s+", " ", (text or "").strip().lower())
+    value = re.sub(r"[.!?]+$", "", value)
+    if value in {"what", "huh", "wait", "what do you mean"}:
+        return "Sorry, that was confusing. Which part would you like me to explain?"
+    if value in {"bro", "dude"}:
+        return "Sorry, that reply was off. What were you asking me?"
+    if re.fullmatch(r"why are you (?:speaking|answering|talking) (?:in )?(?:python|code|programming language)", value):
+        return "Sorry—I shouldn’t switch to code unless you ask for it. I’ll answer in plain English."
+    return None
+
+
 def is_explicit_unknown_response(text: str) -> bool:
     """Detect direct uncertainty so the engine can try source-backed research."""
     value = text or ""

@@ -177,6 +177,19 @@ class AgentOrchestrator:
         query = (user_text or "").strip()
         if not query or len(query) > 1000:
             return None
+        terms = knowledge_store._terms(query)
+        explicit_search = re.search(
+            r"\b(?:search(?: the web| online)?|look (?:this|it) up|research (?:this|online)|find (?:this )?online)\b",
+            query,
+            re.IGNORECASE,
+        )
+        factual_lookup = re.match(
+            r"^(?:who|when|where|which|how many|how much|what (?:is|are|was|were|year|date|time|company|country|city|model))\b",
+            query,
+            re.IGNORECASE,
+        ) and bool(terms)
+        if len(terms) < 2 and not explicit_search and not factual_lookup:
+            return None
         cached = knowledge_store.find(query)
         if cached:
             return self.research_answer([{

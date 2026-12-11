@@ -10,6 +10,8 @@ from .runtime import runtime
 from .response_quality import (
     UNREADABLE_FALLBACK,
     is_coding_capability_question,
+    language_preference_reply,
+    conversational_repair_reply,
     is_explicit_unknown_response,
     is_readable_response,
     is_simple_greeting,
@@ -130,6 +132,12 @@ class CyranEngine:
             return "Hi! What can I help you with?"
         if is_coding_capability_question(user_message):
             return "Yes—I can help write, explain, and debug code. Tell me what you want to build and which language you prefer."
+        preference_reply = language_preference_reply(user_message)
+        if preference_reply:
+            return preference_reply
+        conversation_reply = conversational_repair_reply(user_message)
+        if conversation_reply:
+            return conversation_reply
 
         if mode in (None, "", "chat", "auto"):
             mode = detect_mode(user_message, "auto")
@@ -257,6 +265,14 @@ class CyranEngine:
             return
         if is_coding_capability_question(user_message):
             yield "Yes—I can help write, explain, and debug code. Tell me what you want to build and which language you prefer."
+            return
+        preference_reply = language_preference_reply(user_message)
+        if preference_reply:
+            yield preference_reply
+            return
+        conversation_reply = conversational_repair_reply(user_message)
+        if conversation_reply:
+            yield conversation_reply
             return
 
         if mode in (None, "", "chat", "auto"):
