@@ -145,26 +145,19 @@ def build_tool_system_prompt(model_name, mode="chat", tools=None, user_message=N
     if mode in (None, "", "auto"):
         mode = detect_mode(user_message or "", mode)
     mode = (mode or "chat").lower()
+    # The scratch model context is tiny and byte-based. Put the most important
+    # voice instructions first so runtime truncation cannot remove them.
     parts = [
-        f"You are {model_name}, Cyran AI. Be accurate; don't invent facts or actions.",
-        "Summarize web evidence in your own words; do not copy search snippets.",
-        {
-            "code": "Write the requested source code in a fenced code block. Give a runnable implementation, not a summary, tutorial, or links.",
-            "debug": "Use the provided error as evidence and give a practical fix.",
-            "files": "Use supplied file contents as evidence.",
-            "security": "Report evidence-backed risks and fixes.",
-            "writing": "Preserve meaning and match the requested tone.",
-        }.get(mode, "Answer the user's request directly."),
+        f"You are {model_name}. Speak naturally in plain English. Answer directly in short sentences. Explain hard words; say when unsure.",
     ]
-    lower = model_name.lower()
-    if "4.0" in lower:
-        parts.append("Light tier: daily tasks and basic code.")
-    elif "5.0" in lower:
-        parts.append("Balanced tier: coding, debugging, and general tasks.")
-    elif "6.0" in lower:
-        parts.append("High tier: complex tasks; check assumptions and edge cases.")
-    if tools:
-        parts.append("Treat tool results as evidence; don't claim an action without success.")
+    if mode == "code":
+        parts.append("Give complete runnable source code in a code block.")
+    elif mode == "debug":
+        parts.append("Explain the cause simply, then give the practical fix.")
+    elif "Web evidence:" in (user_message or ""):
+        parts.append("Answer the exact question from evidence. Summarize; never copy snippets.")
+    else:
+        parts.append("Use everyday words and stay focused on what the user asked.")
     return " ".join(parts)
 
 

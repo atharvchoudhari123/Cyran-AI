@@ -141,9 +141,6 @@ class CyranEngine:
             return reviewed_answer
 
         tool_results = self.orchestrator.maybe_tools(canonical_model_id, user_message)
-        cached_research_answer = self.orchestrator.cached_research_answer(tool_results)
-        if cached_research_answer and mode == "chat":
-            return cached_research_answer
         if tool_results:
             user_message = self.orchestrator.enrich_prompt(user_message, tool_results)
             normalized[-1]["content"] = user_message
@@ -193,6 +190,33 @@ class CyranEngine:
             )
         if mode == "code" and not _is_source_code_answer(answer):
             return _CODE_FALLBACK
+        if mode != "code" and not is_readable_response(answer):
+            repair_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are {model['display_name']}. Answer the user's request in "
+                        "natural, plain English. Use short sentences and everyday words. "
+                        "Explain hard terms simply. Be accurate; if unsure, say so."
+                    ),
+                },
+                *normalized[1:],
+            ]
+            repaired = runtime.generate(
+                checkpoint=checkpoint,
+                messages=repair_messages,
+                max_new_tokens=min(max(1, max_new_tokens), int(model.get("max_new_tokens", 512))),
+                temperature=0.25,
+            )
+            if is_readable_response(repaired) and not is_explicit_unknown_response(repaired):
+                answer = repaired
+
+        if mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
+            researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
+            if researched:
+                return researched
+            if not is_readable_response(answer):
+                return UNREADABLE_FALLBACK
         if any(item.get("tool") == "web_search" for item in tool_results) and mode != "code":
             return self.orchestrator.research_answer(
                 tool_results,
@@ -200,12 +224,6 @@ class CyranEngine:
                 user_query=original_user_message,
                 generated_answer=answer,
             )
-        if mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
-            researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
-            if researched:
-                return researched
-            if not is_readable_response(answer):
-                return UNREADABLE_FALLBACK
         return answer
 
     def stream(
@@ -253,11 +271,6 @@ class CyranEngine:
             return
 
         tool_results = self.orchestrator.maybe_tools(canonical_model_id, user_message)
-        cached_research_answer = self.orchestrator.cached_research_answer(tool_results)
-        if cached_research_answer and mode == "chat":
-            for start in range(0, len(cached_research_answer), 24):
-                yield cached_research_answer[start:start + 24]
-            return
         if tool_results:
             user_message = self.orchestrator.enrich_prompt(user_message, tool_results)
             normalized[-1]["content"] = user_message
@@ -301,14 +314,28 @@ class CyranEngine:
             for start in range(0, len(_CODE_FALLBACK), 24):
                 yield _CODE_FALLBACK[start:start + 24]
             return
-        if any(item.get("tool") == "web_search" for item in tool_results) and mode != "code":
-            answer = self.orchestrator.research_answer(
-                tool_results,
-                model_id=canonical_model_id,
-                user_query=original_user_message,
-                generated_answer=answer,
+        if mode != "code" and not is_readable_response(answer):
+            repair_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are {model['display_name']}. Answer the user's request in "
+                        "natural, plain English. Use short sentences and everyday words. "
+                        "Explain hard terms simply. Be accurate; if unsure, say so."
+                    ),
+                },
+                *normalized[1:],
+            ]
+            repaired = runtime.generate(
+                checkpoint=checkpoint,
+                messages=repair_messages,
+                max_new_tokens=min(max(1, max_new_tokens), int(model.get("max_new_tokens", 512))),
+                temperature=0.25,
             )
-        elif mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
+            if is_readable_response(repaired) and not is_explicit_unknown_response(repaired):
+                answer = repaired
+
+        if mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
             researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
             if researched:
                 for start in range(0, len(researched), 24):
@@ -317,6 +344,13 @@ class CyranEngine:
             if not is_readable_response(answer):
                 yield UNREADABLE_FALLBACK
                 return
+        if any(item.get("tool") == "web_search" for item in tool_results) and mode != "code":
+            answer = self.orchestrator.research_answer(
+                tool_results,
+                model_id=canonical_model_id,
+                user_query=original_user_message,
+                generated_answer=answer,
+            )
         for start in range(0, len(answer), 24):
             yield answer[start:start + 24]
 

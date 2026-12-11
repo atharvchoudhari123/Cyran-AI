@@ -148,12 +148,6 @@ class AgentOrchestrator:
                 continue
             result = item.get("result", {})
             cached = str(result.get("assistant_answer", "")).strip()
-            if (
-                result.get("cached") and cached
-                and not cached.lower().startswith(("web search results", "saved web research"))
-                and not self._contains_verbatim_snippet(cached, result.get("results", []))
-            ):
-                return cached
             results = result.get("results", [])
             if (
                 generated_answer
@@ -162,6 +156,12 @@ class AgentOrchestrator:
                 and not self._contains_verbatim_snippet(generated_answer, results)
             ):
                 answer = self._attach_sources(generated_answer, results)
+            elif (
+                result.get("cached") and cached
+                and not cached.lower().startswith(("web search results", "saved web research"))
+                and not self._contains_verbatim_snippet(cached, result.get("results", []))
+            ):
+                answer = cached
             else:
                 answer = format_research_result(result, cached=bool(result.get("cached")))
             knowledge_store.remember(

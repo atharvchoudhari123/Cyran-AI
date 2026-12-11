@@ -91,7 +91,9 @@ class ModelRuntime:
         target_bytes = max(0, context_length - 1)  # reserve one token for BOS
         overhead = len(format_prompt("", "").encode("utf-8"))
         available = max(0, target_bytes - overhead)
-        system_budget = min(len(system.encode("utf-8")), min(192, available // 4))
+        # Reserve enough context for concise behavior instructions, while still
+        # leaving most of this small window for the user's request.
+        system_budget = min(len(system.encode("utf-8")), min(192, available // 2))
         user_budget = max(0, available - system_budget)
 
         def fit_utf8(text: str, budget: int) -> str:

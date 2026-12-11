@@ -217,7 +217,7 @@ def format_research_result(result: dict, cached: bool = False) -> str:
     for index, item in enumerate(items[:4], start=1):
         if isinstance(item, dict) and item.get("url"):
             sources.append(f"[{index}] {str(item.get('title', 'Source')).strip()} — {item['url']}")
-    heading = "Saved research summary" if cached else "Summary"
+    heading = "From saved research" if cached else "Here's what I found"
     lines = [f"{heading}: {summary.removeprefix('Summary: ').strip()}"]
     if sources:
         lines.append("Sources:\n" + "\n".join(sources))

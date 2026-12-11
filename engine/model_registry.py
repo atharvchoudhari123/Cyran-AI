@@ -50,9 +50,9 @@ def _models_from_registry():
         data = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
         return data.get("models", [])
     return [
-        {"id": "cyran-4.0", "display_name": "Cyran 4.0", "tier": "low", "max_new_tokens": 512, "temperature": 0.6, "checkpoint_env": "CYRAN_MODEL_4_0_CHECKPOINT"},
-        {"id": "cyran-5.0", "display_name": "Cyran 5.0", "tier": "medium", "max_new_tokens": 1024, "temperature": 0.65, "checkpoint_env": "CYRAN_MODEL_5_0_CHECKPOINT"},
-        {"id": "cyran-6.0", "display_name": "Cyran 6.0", "tier": "high", "max_new_tokens": 1536, "temperature": 0.65, "checkpoint_env": "CYRAN_MODEL_6_0_CHECKPOINT"},
+        {"id": "cyran-4.0", "display_name": "Cyran 4.0", "tier": "low", "max_new_tokens": 512, "temperature": 0.45, "checkpoint_env": "CYRAN_MODEL_4_0_CHECKPOINT"},
+        {"id": "cyran-5.0", "display_name": "Cyran 5.0", "tier": "medium", "max_new_tokens": 1024, "temperature": 0.5, "checkpoint_env": "CYRAN_MODEL_5_0_CHECKPOINT"},
+        {"id": "cyran-6.0", "display_name": "Cyran 6.0", "tier": "high", "max_new_tokens": 1536, "temperature": 0.5, "checkpoint_env": "CYRAN_MODEL_6_0_CHECKPOINT"},
     ]
 
 
