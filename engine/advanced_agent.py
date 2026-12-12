@@ -120,9 +120,6 @@ class AdvancedPlanner:
         if self._contains(value, self._research_words):
             return "research"
 
-        if self._contains(value, self._creation_words):
-            return "build"
-
         return "general"
 
     @staticmethod

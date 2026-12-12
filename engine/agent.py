@@ -59,7 +59,7 @@ class CyranAgent:
     )
 
     _factual_question = re.compile(
-        r"^(?:who\b|when\b|where\b|which\b|how many\b|how much\b|"
+        r"^(?:who\b|when\b|where\b|which\b|how many\b|"
         r"what (?:year|date|time|company|country|city|models?|causes?|does|did|is|are|was|were)\b|"
         r"(?:list|name) (?:the )?[\w-]+)", re.IGNORECASE,
     )

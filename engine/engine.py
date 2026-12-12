@@ -198,7 +198,10 @@ class CyranEngine:
             )
         if mode == "code" and not _is_source_code_answer(answer):
             return _CODE_FALLBACK
-        if mode != "code" and not is_readable_response(answer):
+        if mode != "code" and (
+            not is_readable_response(answer)
+            or (mode == "chat" and _contains_source_code(answer))
+        ):
             repair_messages = [
                 {
                     "role": "system",
@@ -218,6 +221,9 @@ class CyranEngine:
             )
             if is_readable_response(repaired) and not is_explicit_unknown_response(repaired):
                 answer = repaired
+
+        if mode == "chat" and _contains_source_code(answer):
+            answer = "Sorry, I gave you code when you asked for a normal reply. Please ask again and I’ll answer in plain English."
 
         if mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
             researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
@@ -330,7 +336,10 @@ class CyranEngine:
             for start in range(0, len(_CODE_FALLBACK), 24):
                 yield _CODE_FALLBACK[start:start + 24]
             return
-        if mode != "code" and not is_readable_response(answer):
+        if mode != "code" and (
+            not is_readable_response(answer)
+            or (mode == "chat" and _contains_source_code(answer))
+        ):
             repair_messages = [
                 {
                     "role": "system",
@@ -350,6 +359,9 @@ class CyranEngine:
             )
             if is_readable_response(repaired) and not is_explicit_unknown_response(repaired):
                 answer = repaired
+
+        if mode == "chat" and _contains_source_code(answer):
+            answer = "Sorry, I gave you code when you asked for a normal reply. Please ask again and I’ll answer in plain English."
 
         if mode != "code" and (not is_readable_response(answer) or is_explicit_unknown_response(answer)):
             researched = self.orchestrator.research_unknown(original_user_message, model_id=canonical_model_id)
